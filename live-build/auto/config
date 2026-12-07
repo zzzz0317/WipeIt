@@ -7,7 +7,7 @@ SECURITY_MIRROR="${DEBIAN_SECURITY_MIRROR:-http://security.debian.org/debian-sec
 lb config noauto \
     --architecture amd64 \
     --distribution trixie \
-    --archive-areas "main" \
+    --archive-areas "main non-free-firmware" \
     --debootstrap-options "--variant=minbase" \
     --mirror-bootstrap "${MIRROR}" \
     --mirror-chroot "${MIRROR}" \

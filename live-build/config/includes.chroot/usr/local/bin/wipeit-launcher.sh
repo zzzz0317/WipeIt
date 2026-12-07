@@ -11,7 +11,18 @@ setterm -blank 0 -powerdown 0 2>/dev/null || true
 
 if [ -e /dev/fb0 ] && command -v fbterm >/dev/null 2>&1; then
     export FBTERM=1
-    fbterm --font-names="WenQuanYi Micro Hei Mono,WenQuanYi Micro Hei" --font-size=16 -- /usr/local/bin/wipeit
+    FONT_SIZE=16
+    if [ -r /sys/class/graphics/fb0/virtual_size ]; then
+        FB_WIDTH="$(cut -d',' -f1 /sys/class/graphics/fb0/virtual_size 2>/dev/null || echo 0)"
+        if [ "${FB_WIDTH:-0}" -ge 3000 ]; then
+            FONT_SIZE=32
+        elif [ "${FB_WIDTH:-0}" -ge 2200 ]; then
+            FONT_SIZE=24
+        elif [ "${FB_WIDTH:-0}" -ge 1600 ]; then
+            FONT_SIZE=18
+        fi
+    fi
+    fbterm --font-names="WenQuanYi Micro Hei Mono,WenQuanYi Micro Hei" --font-size="${FONT_SIZE}" -- /usr/local/bin/wipeit
 else
     # Fallback to English on bare VGA / serial consoles where CJK glyphs cannot render
     WIPEIT_LANG=en /usr/local/bin/wipeit

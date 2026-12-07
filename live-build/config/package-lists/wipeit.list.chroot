@@ -1,5 +1,7 @@
 # Core kernel & minimal Debian Live runtime (minbase)
 linux-image-amd64
+firmware-intel-graphics
+firmware-amd-graphics
 live-boot
 live-config
 live-config-systemd

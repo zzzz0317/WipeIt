@@ -1,14 +1,10 @@
-"""Generate a sleek, minimalist 640x480 dark boot splash PNG (2x supersampled) for GRUB & ISOLINUX."""
+"""Generate sleek, minimalist dark boot splash PNGs for UEFI GRUB (1920x1080) and Legacy BIOS ISOLINUX (640x480)."""
 
 from __future__ import annotations
 
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-
-SCALE = 2
-WIDTH, HEIGHT = 640 * SCALE, 480 * SCALE
-OUT_WIDTH, OUT_HEIGHT = 640, 480
 
 
 def _load_font(size: int, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -42,8 +38,7 @@ def _load_font(size: int, bold: bool = False, mono: bool = False) -> ImageFont.F
 
 def _create_ambient_background(w: int, h: int) -> Image.Image:
     """Create a rich dark obsidian canvas with a subtle, smooth ambient cyan/blue aura."""
-    # Compute smooth low-res gradient field then bicubic upscale for silky banding-free shading
-    gw, gh = 160, 120
+    gw, gh = 160, int(160 * h / w)
     bg = Image.new("RGB", (gw, gh))
     px = bg.load()
     assert px is not None
@@ -52,7 +47,6 @@ def _create_ambient_background(w: int, h: int) -> Image.Image:
         ny = y / (gh - 1)
         for x in range(gw):
             nx = x / (gw - 1)
-            # Base obsidian slate (#090D16 -> #0C1220)
             r = 9.0 + 3.0 * (1.0 - ny)
             g = 13.0 + 4.0 * (1.0 - ny)
             b = 22.0 + 7.0 * (1.0 - ny)
@@ -83,88 +77,98 @@ def _create_ambient_background(w: int, h: int) -> Image.Image:
 def _draw_logo(draw: ImageDraw.ImageDraw, x: int, y: int, size: int) -> None:
     """Draw a sleek minimalist rounded-square drive + erase-ring mark."""
     r = size // 4
-    # Subtle gradient-feel filled rounded badge
+    stroke = max(2, round(size / 24))
     draw.rounded_rectangle(
         (x, y, x + size, y + size),
         radius=r,
         fill=(15, 29, 48),
         outline=(56, 189, 248),
-        width=3,
+        width=stroke,
     )
     cx = x + size // 2
     cy = y + size // 2
-    # Clean outer platter ring with an open arc (erase sweep motif)
     ring_r = int(size * 0.30)
     draw.arc(
         (cx - ring_r, cy - ring_r, cx + ring_r, cy + ring_r),
         start=215,
         end=145,
         fill=(56, 189, 248),
-        width=5,
+        width=max(3, round(size / 15)),
     )
-    # Center hub dot
     hub_r = int(size * 0.085)
     draw.ellipse(
         (cx - hub_r, cy - hub_r, cx + hub_r, cy + hub_r),
         fill=(224, 242, 254),
     )
-    # Clean accent bar at bottom-left of arc representing wipe sweep
     draw.line(
-        [(cx - int(ring_r * 0.65), cy + int(ring_r * 0.65)), (cx - int(ring_r * 0.15), cy + int(ring_r * 0.15))],
+        [
+            (cx - int(ring_r * 0.65), cy + int(ring_r * 0.65)),
+            (cx - int(ring_r * 0.15), cy + int(ring_r * 0.15)),
+        ],
         fill=(56, 189, 248),
-        width=4,
+        width=max(2, round(size / 18)),
     )
 
 
-def generate_splash(output_path: Path) -> None:
-    img = _create_ambient_background(WIDTH, HEIGHT)
+def generate_splash(output_path: Path, out_width: int, out_height: int) -> None:
+    scale = 2 if out_width < 1280 else 1
+    w, h = out_width * scale, out_height * scale
+    # Scale layout relative to height (reference height = 960)
+    k = h / 960.0
+
+    img = _create_ambient_background(w, h)
     draw = ImageDraw.Draw(img, "RGBA")
 
     # Ultra-thin top accent line (subtle cyan -> indigo fade)
-    for x in range(WIDTH):
-        t = x / (WIDTH - 1)
+    bar_h = max(3, round(4 * k))
+    for x in range(w):
+        t = x / (w - 1)
         r = int(34 + 65 * t)
         g = int(211 - 109 * t)
         b = int(238 + 3 * t)
-        draw.line([(x, 0), (x, 4)], fill=(r, g, b, 230))
+        draw.line([(x, 0), (x, bar_h)], fill=(r, g, b, 230))
 
-    # Header: Logo + Brand Wordmark + Subtle Tagline
-    margin_x = 56
-    _draw_logo(draw, margin_x, 44, 72)
+    margin_x = round(56 * k)
+    logo_size = round(72 * k)
+    header_y = round(42 * k)
+    _draw_logo(draw, margin_x, header_y, logo_size)
 
-    font_brand = _load_font(48, bold=True)
-    font_sub = _load_font(20, bold=False)
-    font_url = _load_font(20, mono=True)
-    font_footer = _load_font(19, bold=False)
+    font_brand = _load_font(round(48 * k), bold=True)
+    font_sub = _load_font(round(20 * k), bold=False)
+    font_url = _load_font(round(20 * k), mono=True)
+    font_footer = _load_font(round(19 * k), bold=False)
 
-    draw.text((margin_x + 92, 42), "WipeIt", fill=(248, 250, 252, 255), font=font_brand)
+    text_x = margin_x + logo_size + round(20 * k)
+    draw.text((text_x, header_y - round(2 * k)), "WipeIt", fill=(248, 250, 252, 255), font=font_brand)
     draw.text(
-        (margin_x + 94, 96),
-        "Secure Disk Erasure Live System",
+        (text_x + round(2 * k), header_y + round(52 * k)),
+        "Secure Disk Erasure System",
         fill=(148, 163, 184, 235),
         font=font_sub,
     )
 
-    # Clean dark glass-like center menu surface (uncluttered, high text contrast)
-    panel_box = (margin_x, 152, WIDTH - margin_x, HEIGHT - 110)
+    # Clean dark glass-like center menu surface
+    panel_top = round(148 * k)
+    panel_bottom = h - round(106 * k)
+    panel_radius = round(20 * k)
     draw.rounded_rectangle(
-        panel_box,
-        radius=20,
+        (margin_x, panel_top, w - margin_x, panel_bottom),
+        radius=panel_radius,
         fill=(11, 17, 29, 215),
         outline=(30, 41, 59, 255),
-        width=2,
+        width=max(1, round(2 * k)),
     )
-    # Very subtle top inner highlight on the card
     draw.line(
-        [(margin_x + 24, 154), (WIDTH - margin_x - 24, 154)],
+        [(margin_x + panel_radius, panel_top + max(1, round(2 * k))),
+         (w - margin_x - panel_radius, panel_top + max(1, round(2 * k)))],
         fill=(56, 189, 248, 70),
-        width=2,
+        width=max(1, round(2 * k)),
     )
 
-    # Minimalist footer: Left = subtle erase capabilities, Right = GitHub URL
-    footer_y = HEIGHT - 66
+    # Minimalist footer: Left = erase capabilities, Right = GitHub URL
+    footer_y = h - round(64 * k)
     draw.text(
-        (margin_x + 4, footer_y),
+        (margin_x + round(4 * k), footer_y),
         "ATA Secure Erase  ·  NVMe Sanitize / Format  ·  Nwipe",
         fill=(100, 116, 139, 255),
         font=font_footer,
@@ -174,19 +178,22 @@ def generate_splash(output_path: Path) -> None:
     ub = draw.textbbox((0, 0), url_text, font=font_url)
     uw = ub[2] - ub[0]
     draw.text(
-        (WIDTH - margin_x - uw - 4, footer_y - 1),
+        (w - margin_x - uw - round(4 * k), footer_y - round(1 * k)),
         url_text,
         fill=(125, 211, 252, 235),
         font=font_url,
     )
 
-    # Downsample 2x -> 640x480 with Lanczos anti-aliasing and save as 24-bit RGB PNG
-    final = img.convert("RGB").resize((OUT_WIDTH, OUT_HEIGHT), Image.Resampling.LANCZOS)
+    final = img.convert("RGB")
+    if scale > 1:
+        final = final.resize((out_width, out_height), Image.Resampling.LANCZOS)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     final.save(output_path, format="PNG", optimize=True)
-    print(f"Generated splash image: {output_path} ({output_path.stat().st_size} bytes)")
+    print(f"Generated {out_width}x{out_height} splash: {output_path} ({output_path.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
-    generate_splash(root / "live-build" / "config" / "includes.binary" / "boot" / "splash.png")
+    boot_dir = root / "live-build" / "config" / "includes.binary" / "boot"
+    generate_splash(boot_dir / "splash-bios.png", 640, 480)
+    generate_splash(boot_dir / "splash-uefi.png", 1920, 1080)

@@ -11,10 +11,12 @@ INITRD="/${INITRD_FILE:-live/initrd.img}"
 
 BASE_APPEND="boot=live components noautologin quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8"
 
-# Copy custom 640x480 dark-tech splash image to both bootloader directories
-if [ -f boot/splash.png ]; then
-    [ -d isolinux ] && cp -f boot/splash.png isolinux/splash.png
-    [ -d boot/grub ] && cp -f boot/splash.png boot/grub/splash.png
+# Copy custom splash images (640x480 for Legacy BIOS, 1920x1080 HD for UEFI)
+if [ -f boot/splash-bios.png ] && [ -d isolinux ]; then
+    cp -f boot/splash-bios.png isolinux/splash.png
+fi
+if [ -f boot/splash-uefi.png ] && [ -d boot/grub ]; then
+    cp -f boot/splash-uefi.png boot/grub/splash.png
 fi
 
 # ==============================================================================
@@ -125,7 +127,7 @@ elif [ -e /boot/grub/fonts/unicode.pf2 ]; then
     loadfont /boot/grub/fonts/unicode.pf2
 fi
 
-set gfxmode=640x480,auto
+set gfxmode=auto
 set gfxpayload=keep
 terminal_output gfxterm
 
@@ -135,7 +137,7 @@ set menu_color_normal=light-gray/black
 set menu_color_highlight=black/light-cyan
 
 if [ -e /boot/grub/splash.png ]; then
-    background_image /boot/grub/splash.png
+    background_image -m stretch /boot/grub/splash.png
 fi
 
 menuentry " [1] WipeIt Live - Copy to RAM  (Default / Unplug USB after boot) " {
