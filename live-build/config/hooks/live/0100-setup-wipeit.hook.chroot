@@ -32,9 +32,19 @@ tty4
 tty5
 tty6
 ttyS0
+/dev/tty1
+/dev/tty2
+/dev/tty3
+/dev/tty4
+/dev/tty5
+/dev/tty6
+/dev/ttyS0
 EOF
 if [ -f /etc/pam.d/login ] && ! grep -q "pam_listfile.so.*securetty" /etc/pam.d/login; then
     sed -i '/^@include common-auth/i auth sufficient pam_listfile.so item=tty sense=allow file=/etc/securetty onerr=fail apply=root' /etc/pam.d/login
+fi
+if [ -f /etc/pam.d/common-auth ]; then
+    sed -i 's/nullok_secure/nullok/g' /etc/pam.d/common-auth
 fi
 
 # Prevent automatic swap activation on target disks
