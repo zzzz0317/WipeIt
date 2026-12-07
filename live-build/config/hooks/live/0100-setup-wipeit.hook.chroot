@@ -50,6 +50,11 @@ fi
 # Prevent automatic swap activation on target disks
 systemctl mask swap.target || true
 
+# Pre-enable static gettys on tty2-tty4 (needed because dbus/logind dynamic autovt is omitted for slim ISO)
+for vt in 2 3 4; do
+    systemctl enable "getty@tty${vt}.service" || true
+done
+
 # Allow root to run fbterm without warning
 chmod u+s /usr/bin/fbterm 2>/dev/null || true
 
