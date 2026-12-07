@@ -30,7 +30,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "main_menu_title": "请选择要清空的硬盘类型或操作",
         "menu_nvme": "[1] NVMe 固态硬盘 (NVMe Format / NVMe Sanitize / Nwipe)",
         "menu_sata": "[2] SATA 固态硬盘 (ATA Secure Erase / Nwipe)",
-        "menu_hdd": "[3] 机械硬盘 (直接启动 Nwipe)",
+        "menu_hdd": "[3] 启动 Nwipe (适用于机械硬盘，以多种方式覆盖硬盘)",
         "menu_refresh": "[R] 刷新存储设备列表",
         "menu_lang": "[L] 切换语言 (当前: 中文 -> English)",
         "menu_shell": "[S] 进入 Root Shell",
