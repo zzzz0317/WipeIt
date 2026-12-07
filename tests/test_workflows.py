@@ -14,7 +14,7 @@ from wipeit.i18n import Translator
 from wipeit.ui import ConsoleUI
 from wipeit.workflows.hdd import run_hdd_workflow
 from wipeit.workflows.nvme import run_nvme_workflow
-from wipeit.workflows.sata import run_sata_workflow
+from wipeit.workflows.sata import TEMP_ATA_PASSWORD, run_sata_workflow
 
 
 class ScriptedIO:
@@ -102,8 +102,8 @@ class TestWorkflows(unittest.TestCase):
             backend.executed_commands,
             [
                 ["rtcwake", "-m", "mem", "-s", "5"],
-                ["hdparm", "--user-master", "u", "--security-set-pass", "WipeIt", "/dev/sda"],
-                ["hdparm", "--user-master", "u", "--security-erase-enhanced", "WipeIt", "/dev/sda"],
+                ["hdparm", "--user-master", "u", "--security-set-pass", TEMP_ATA_PASSWORD, "/dev/sda"],
+                ["hdparm", "--user-master", "u", "--security-erase-enhanced", TEMP_ATA_PASSWORD, "/dev/sda"],
             ],
         )
         self.assertIn("ATA Secure Erase completed", io.full_text)
@@ -121,8 +121,8 @@ class TestWorkflows(unittest.TestCase):
         self.assertEqual(
             backend.executed_commands,
             [
-                ["hdparm", "--user-master", "u", "--security-set-pass", "WipeIt", "/dev/sdb"],
-                ["hdparm", "--user-master", "u", "--security-disable", "WipeIt", "/dev/sdb"],
+                ["hdparm", "--user-master", "u", "--security-set-pass", TEMP_ATA_PASSWORD, "/dev/sdb"],
+                ["hdparm", "--user-master", "u", "--security-disable", TEMP_ATA_PASSWORD, "/dev/sdb"],
             ],
         )
         self.assertFalse(backend.get_mock_ata_security("/dev/sdb").enabled)
