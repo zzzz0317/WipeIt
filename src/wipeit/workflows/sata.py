@@ -10,7 +10,7 @@ from ..executor import AsyncProcessHandle, SystemBackend
 from ..models import AsyncJobRecord, AtaSecurityInfo, DiskInfo, DiskType, JobState
 from ..ui import ConsoleUI
 
-TEMP_ATA_PASSWORD = "WipeIt"
+TEMP_ATA_PASSWORD = "p"
 
 
 def _choose_sata_method(ui: ConsoleUI) -> Optional[str]:
