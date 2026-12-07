@@ -1,0 +1,44 @@
+name: Build WipeIt Live ISO & Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Run Python Unit & Smoke Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  build-iso:
+    name: Build Hybrid UEFI + Legacy BIOS Live ISO
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build WipeIt Live ISO in Docker
+        run: |
+          chmod +x build-iso.sh
+          ./build-iso.sh --docker
+      - name: Upload Live ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wipeit-live-amd64-iso
+          path: |
+            dist/wipeit-live-amd64.hybrid.iso
+            dist/wipeit-live-amd64.hybrid.iso.sha256
+          retention-days: 30

@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+
+MIRROR="${DEBIAN_MIRROR:-http://deb.debian.org/debian}"
+SECURITY_MIRROR="${DEBIAN_SECURITY_MIRROR:-http://security.debian.org/debian-security}"
+
+lb config noauto \
+    --architecture amd64 \
+    --distribution trixie \
+    --archive-areas "main non-free-firmware" \
+    --mirror-bootstrap "${MIRROR}" \
+    --mirror-chroot "${MIRROR}" \
+    --mirror-binary "${MIRROR}" \
+    --mirror-chroot-security "${SECURITY_MIRROR}" \
+    --mirror-binary-security "${SECURITY_MIRROR}" \
+    --binary-images iso-hybrid \
+    --bootloaders "syslinux,grub-efi" \
+    --debian-installer none \
+    --apt-recommends false \
+    --memtest none \
+    --firmware-chroot true \
+    --iso-application "WipeIt Live Disk Erasure System" \
+    --iso-publisher "WipeIt Project" \
+    --iso-volume "WIPEIT_LIVE" \
+    --bootappend-live "boot=live components quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8" \
+    "${@}"

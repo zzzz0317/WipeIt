@@ -1,0 +1,39 @@
+# Core kernel & Debian Live runtime
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+dbus
+
+# Disk erasure & storage diagnostic tools
+nwipe
+nvme-cli
+hdparm
+smartmontools
+util-linux
+parted
+gdisk
+sg3-utils
+lsscsi
+pciutils
+usbutils
+dmidecode
+
+# Python interactive menu runtime
+python3
+python3-tabulate
+python3-wcwidth
+
+# Framebuffer CJK console support (crisp Chinese rendering on tty1)
+fbterm
+fonts-wqy-microhei
+fontconfig
+locales
+kbd
+
+# Handy recovery / troubleshooting CLI tools
+bash-completion
+less
+vim-tiny
+tmux

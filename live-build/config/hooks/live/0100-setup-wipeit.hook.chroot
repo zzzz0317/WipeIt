@@ -1,0 +1,31 @@
+#!/bin/sh
+set -e
+
+echo "[WipeIt Hook] Configuring locales, fonts, permissions, and boot defaults..."
+
+# Enable UTF-8 locales (Chinese + English)
+if [ -f /etc/locale.gen ]; then
+    sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+    sed -i 's/^# *zh_CN.UTF-8/zh_CN.UTF-8/' /etc/locale.gen
+    locale-gen
+fi
+update-locale LANG=zh_CN.UTF-8 || true
+
+# Rebuild font cache so fbterm discovers WenQuanYi Micro Hei
+if command -v fc-cache >/dev/null 2>&1; then
+    fc-cache -f || true
+fi
+
+# Ensure WipeIt launcher scripts are executable
+chmod +x /usr/local/bin/wipeit /usr/local/bin/wipeit-launcher.sh
+
+# Set hostname
+echo "wipeit" > /etc/hostname
+
+# Prevent automatic swap activation on target disks
+systemctl mask swap.target || true
+
+# Allow root to run fbterm without warning
+chmod u+s /usr/bin/fbterm 2>/dev/null || true
+
+echo "[WipeIt Hook] Setup complete."

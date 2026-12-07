@@ -1,0 +1,36 @@
+#!/bin/sh
+set -e
+
+echo "[WipeIt Binary Hook] Branding Legacy BIOS (ISOLINUX) and UEFI (GRUB) boot menus..."
+
+# Brand ISOLINUX (Legacy BIOS) menu if present
+if [ -f isolinux/live.cfg ]; then
+    sed -i 's/Live system (amd64)/WipeIt Live - Disk Erasure System (amd64)/g' isolinux/live.cfg || true
+    sed -i 's/Live (amd64)/WipeIt Live - Disk Erasure System/g' isolinux/live.cfg || true
+    cat >> isolinux/live.cfg <<'EOF'
+
+label live-toram
+	menu label ^WipeIt Live (Load into RAM - allows unplugging USB)
+	linux /live/vmlinuz
+	initrd /live/initrd.img
+	append boot=live components toram quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8
+EOF
+fi
+
+if [ -f isolinux/menu.cfg ]; then
+    sed -i 's/menu title.*/menu title WipeIt Live - Secure Disk Erasure System (BIOS)/g' isolinux/menu.cfg || true
+fi
+
+# Brand GRUB (UEFI) menu if present
+if [ -f boot/grub/grub.cfg ]; then
+    sed -i 's/Debian GNU\/Linux Live/WipeIt Live - Disk Erasure System/g' boot/grub/grub.cfg || true
+    cat >> boot/grub/grub.cfg <<'EOF'
+
+menuentry "WipeIt Live - Disk Erasure System (Load into RAM / toram)" {
+	linux /live/vmlinuz boot=live components toram quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8
+	initrd /live/initrd.img
+}
+EOF
+fi
+
+echo "[WipeIt Binary Hook] Bootloader branding complete."
