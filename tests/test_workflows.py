@@ -59,9 +59,9 @@ class TestWorkflows(unittest.TestCase):
 
     def test_nvme_sanitize_multi_select_with_per_command_confirmation(self) -> None:
         backend = MockBackend(fast_mode=True)
-        # Select both NVMe drives ("1,2"), method "2" (Sanitize), action "1" (Block Erase),
+        # Select both NVMe drives ("1,2"), method "1" (Sanitize), action "1" (Block Erase),
         # Confirm drive 1 ("y"), Decline drive 2 ("n"), Press Enter ("")
-        ui, io = self._make_ui(["1,2", "2", "1", "y", "n", ""])
+        ui, io = self._make_ui(["1,2", "1", "1", "y", "n", ""])
         run_nvme_workflow(backend, ui, backend.get_mock_disks())
 
         # Only /dev/nvme0 should have been sanitized; /dev/nvme1 was declined
@@ -75,9 +75,9 @@ class TestWorkflows(unittest.TestCase):
 
     def test_nvme_format_multi_select_async(self) -> None:
         backend = MockBackend(fast_mode=True)
-        # Select all NVMe ("all"), method "1" (Format), ses "1" (User Data),
+        # Select all NVMe ("all"), method "2" (Format), ses "1" (User Data),
         # confirm both ("y", "y"), press enter ("")
-        ui, io = self._make_ui(["all", "1", "1", "y", "y", ""])
+        ui, io = self._make_ui(["all", "2", "1", "y", "y", ""])
         run_nvme_workflow(backend, ui, backend.get_mock_disks())
 
         self.assertEqual(
