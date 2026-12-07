@@ -22,6 +22,21 @@ chmod +x /usr/local/bin/wipeit /usr/local/bin/wipeit-launcher.sh
 # Set hostname
 echo "wipeit" > /etc/hostname
 
+# Unlock root account and allow passwordless root login on local virtual consoles (tty1-tty6, ttyS0)
+passwd -d root || true
+cat > /etc/securetty <<'EOF'
+tty1
+tty2
+tty3
+tty4
+tty5
+tty6
+ttyS0
+EOF
+if [ -f /etc/pam.d/login ] && ! grep -q "pam_listfile.so.*securetty" /etc/pam.d/login; then
+    sed -i '/^@include common-auth/i auth sufficient pam_listfile.so item=tty sense=allow file=/etc/securetty onerr=fail apply=root' /etc/pam.d/login
+fi
+
 # Prevent automatic swap activation on target disks
 systemctl mask swap.target || true
 

@@ -13,7 +13,7 @@ label live-toram
 	menu label ^WipeIt Live (Load into RAM - allows unplugging USB)
 	linux /live/vmlinuz
 	initrd /live/initrd.img
-	append boot=live components toram quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8
+	append boot=live components noautologin toram quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8
 EOF
 fi
 
@@ -27,7 +27,7 @@ if [ -f boot/grub/grub.cfg ]; then
     cat >> boot/grub/grub.cfg <<'EOF'
 
 menuentry "WipeIt Live - Disk Erasure System (Load into RAM / toram)" {
-	linux /live/vmlinuz boot=live components toram quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8
+	linux /live/vmlinuz boot=live components noautologin toram quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8
 	initrd /live/initrd.img
 }
 EOF
