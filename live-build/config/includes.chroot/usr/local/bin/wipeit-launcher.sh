@@ -3,8 +3,10 @@
 
 export LANG=zh_CN.UTF-8
 export LC_ALL=zh_CN.UTF-8
+export NCURSES_NO_UTF8_ACS=1
 
-# Prevent kernel console blanking during long erase operations
+# Ensure UTF-8 input/output and prevent kernel console blanking
+stty iutf8 2>/dev/null || true
 setterm -blank 0 -powerdown 0 2>/dev/null || true
 
 if [ -e /dev/fb0 ] && command -v fbterm >/dev/null 2>&1; then
