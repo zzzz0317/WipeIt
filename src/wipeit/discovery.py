@@ -349,31 +349,72 @@ def query_nvme_capabilities(backend: SystemBackend, disk: DiskInfo) -> NvmeCapab
     return parse_nvme_id_ctrl(res.stdout)
 
 
+def _parse_int_flexible(val: Any, default: int = 0) -> int:
+    """Parse an int from int, decimal string, hex string ('0x...'), or '(N) ...' prefix."""
+    if isinstance(val, bool):
+        return int(val)
+    if isinstance(val, int):
+        return val
+    if isinstance(val, str):
+        s = val.strip()
+        if not s:
+            return default
+        m_paren = re.match(r"^\(\s*(0x[0-9a-fA-F]+|\d+)\s*\)", s)
+        if m_paren:
+            return int(m_paren.group(1), 0)
+        m_num = re.match(r"^(0x[0-9a-fA-F]+|\d+)", s)
+        if m_num:
+            return int(m_num.group(1), 0)
+    return default
+
+
 def _decode_sstat(sstat_val: Any) -> tuple[str, int, str]:
-    """Decode NVMe sanitize status code (lower 3 bits of SSTAT) from int or dict."""
-    code = 0
+    """Decode NVMe sanitize status code (lower 3 bits of SSTAT) from int, string, or nvme-cli 2.x/3.x dict."""
+    code = -1
     gde = False
+    raw = 0
+    extra_text = ""
+
     if isinstance(sstat_val, dict):
-        code = int(sstat_val.get("status", 0) or 0) & 0x7
-        gde = bool(sstat_val.get("gde", 0))
-        raw = code | (0x100 if gde else 0)
+        status_field = sstat_val.get("status")
+        gde = bool(sstat_val.get("global_erased", sstat_val.get("gde", 0)))
+        if isinstance(status_field, int):
+            code = status_field & 0x7
+        elif isinstance(status_field, str):
+            extra_text = status_field.strip()
+            parsed = _parse_int_flexible(extra_text, default=-1)
+            if parsed >= 0:
+                code = parsed & 0x7
+            else:
+                low = extra_text.lower()
+                if "in progress" in low:
+                    code = 2
+                elif "fail" in low:
+                    code = 3
+                elif "never" in low:
+                    code = 0
+                elif "completed" in low or "succeeded" in low:
+                    code = 1
+        raw = (code if code >= 0 else 0) | (0x100 if gde else 0)
     else:
-        raw = int(sstat_val or 0)
+        raw = _parse_int_flexible(sstat_val, default=0)
         code = raw & 0x7
         gde = bool(raw & 0x100)
 
     if code == 0:
-        return "never", raw, "Never sanitized"
+        return "never", raw, extra_text or "Never sanitized"
     if code == 1:
-        detail = "Completed (Global Data Erased)" if gde else "Completed"
+        detail = extra_text or ("Completed (Global Data Erased)" if gde else "Completed")
+        if gde and "global" not in detail.lower():
+            detail = f"{detail} (Global Data Erased)"
         return "completed", raw, detail
     if code == 2:
-        return "in_progress", raw, "Sanitize in progress"
+        return "in_progress", raw, extra_text or "Sanitize in progress"
     if code == 3:
-        return "failed", raw, "Most recent sanitize failed"
+        return "failed", raw, extra_text or "Most recent sanitize failed"
     if code == 4:
-        return "completed", raw, "Completed (Unexpected Deallocate)"
-    return "unknown", raw, f"Unknown sstat=0x{raw:x}"
+        return "completed", raw, extra_text or "Completed (Unexpected Deallocate)"
+    return "unknown", raw, extra_text or f"Unknown sstat=0x{raw:x}"
 
 
 def parse_nvme_sanitize_log(output: str) -> NvmeSanitizeStatus:
@@ -382,13 +423,13 @@ def parse_nvme_sanitize_log(output: str) -> NvmeSanitizeStatus:
     if stripped.startswith("{"):
         try:
             data = json.loads(stripped)
-            # Some nvme-cli versions nest under the controller device key
+            # nvme-cli 2.x nests the log object under the controller key (e.g. {"nvme0": {"sprog": ..., "sstat": ...}})
             if "sstat" not in data and "sprog" not in data:
                 for val in data.values():
                     if isinstance(val, dict) and ("sstat" in val or "sprog" in val):
                         data = val
                         break
-            sprog = int(data.get("sprog", 0) or 0)
+            sprog = _parse_int_flexible(data.get("sprog", 0), default=0)
             state, raw_sstat, detail = _decode_sstat(data.get("sstat", 0))
             if state == "completed":
                 pct = 100.0
@@ -404,8 +445,10 @@ def parse_nvme_sanitize_log(output: str) -> NvmeSanitizeStatus:
         except (json.JSONDecodeError, TypeError, ValueError):
             pass
 
-    # Text fallback
-    m_prog = re.search(r"Sanitize Progress\s*\(SPROG\)\s*:\s*(\d+)", output, re.I)
+    # Text fallback (supports both decimal and 0x hex SPROG/SSTAT)
+    m_prog = re.search(
+        r"Sanitize Progress\s*\(SPROG\)\s*:\s*(0x[0-9a-fA-F]+|\d+)", output, re.I
+    )
     m_stat = re.search(
         r"Sanitize Status\s*\(SSTAT\)\s*:\s*(0x[0-9a-fA-F]+|\d+)", output, re.I
     )

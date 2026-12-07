@@ -194,11 +194,45 @@ Security:
         )
         self.assertEqual(st3.state, "failed")
 
-        # Text fallback
+        # Text fallback (decimal and hex SPROG)
         txt = "Sanitize Progress (SPROG) : 16384\nSanitize Status (SSTAT) : 0x0002\n"
         st4 = parse_nvme_sanitize_log(txt)
         self.assertEqual(st4.state, "in_progress")
         self.assertAlmostEqual(st4.progress_percent, 25.0, delta=0.1)
+
+        # Real Debian 13 nvme-cli 2.x JSON format: nested controller + string status "(N) ..."
+        real_in_progress = json.dumps(
+            {
+                "nvme0": {
+                    "sprog": 49152,
+                    "sstat": {
+                        "global_erased": 0,
+                        "no_cmplted_passes": 0,
+                        "status": "(2) Sanitize Operation In Progress",
+                    },
+                }
+            }
+        )
+        st5 = parse_nvme_sanitize_log(real_in_progress)
+        self.assertEqual(st5.state, "in_progress")
+        self.assertAlmostEqual(st5.progress_percent, 75.0, delta=0.1)
+
+        real_completed = json.dumps(
+            {
+                "nvme0": {
+                    "sprog": 65535,
+                    "sstat": {
+                        "global_erased": 1,
+                        "no_cmplted_passes": 0,
+                        "status": "(1) Sanitize Completed",
+                    },
+                }
+            }
+        )
+        st6 = parse_nvme_sanitize_log(real_completed)
+        self.assertEqual(st6.state, "completed")
+        self.assertEqual(st6.progress_percent, 100.0)
+        self.assertIn("Global Data Erased", st6.detail)
 
     def test_format_size(self) -> None:
         self.assertEqual(format_size(0), "0 B")
