@@ -21,16 +21,16 @@ from ..ui import ConsoleUI
 
 def _choose_nvme_method(ui: ConsoleUI) -> Optional[str]:
     ui.say(f"=== {ui.t('select_method_title')} ===")
-    ui.say(f"  {ui.t('nvme_method_sanitize')}")
     ui.say(f"  {ui.t('nvme_method_format')}")
+    ui.say(f"  {ui.t('nvme_method_sanitize')}")
     ui.say(f"  {ui.t('nvme_method_nwipe')}")
     ui.say(f"  {ui.t('method_back')}")
     while True:
         choice = ui.ask(ui.t("prompt_choice")).strip().lower()
         if choice == "1":
-            return "sanitize"
-        if choice == "2":
             return "format"
+        if choice == "2":
+            return "sanitize"
         if choice == "3":
             return "nwipe"
         if choice in ("0", "q", "b"):
