@@ -58,4 +58,13 @@ done
 # Allow root to run fbterm without warning
 chmod u+s /usr/bin/fbterm 2>/dev/null || true
 
+# Compile a no-ACS terminfo derived from 'linux' so 8-bit libncurses6 apps (like nwipe)
+# render clean ASCII borders (+ - |) instead of raw 'l q x k' inside fbterm.
+if command -v tic >/dev/null 2>&1; then
+    tic -x -o /etc/terminfo - <<'EOF' || true
+fbterm-noacs|linux console without VT100 ACS for fbterm,
+	use=linux, acsc@, smacs@, rmacs@, enacs@,
+EOF
+fi
+
 echo "[WipeIt Hook] Setup complete."

@@ -11,6 +11,20 @@ INITRD="/${INITRD_FILE:-live/initrd.img}"
 
 BASE_APPEND="boot=live components noautologin quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8"
 
+# Ensure GRUB has full unicode.pf2 font (needed for crisp box-drawing borders in gfxterm)
+if [ -d boot/grub ]; then
+    mkdir -p boot/grub/fonts
+    for src_font in \
+        /usr/share/grub/unicode.pf2 \
+        ../chroot/usr/share/grub/unicode.pf2; do
+        if [ -f "${src_font}" ]; then
+            cp -f "${src_font}" boot/grub/fonts/unicode.pf2
+            cp -f "${src_font}" boot/grub/font.pf2
+            break
+        fi
+    done
+fi
+
 # Copy custom splash images (640x480 for Legacy BIOS, 1920x1080 HD for UEFI)
 if [ -f boot/splash-bios.png ] && [ -d isolinux ]; then
     cp -f boot/splash-bios.png isolinux/splash.png
@@ -118,18 +132,23 @@ set default=0
 set timeout=8
 
 insmod all_video
+insmod font
 insmod gfxterm
 insmod png
 
-if [ -e /boot/grub/font.pf2 ]; then
-    loadfont /boot/grub/font.pf2
-elif [ -e /boot/grub/fonts/unicode.pf2 ]; then
-    loadfont /boot/grub/fonts/unicode.pf2
+if loadfont /boot/grub/fonts/unicode.pf2; then
+    set gfxmode=auto
+    set gfxpayload=keep
+    terminal_output gfxterm
+elif loadfont /boot/grub/font.pf2; then
+    set gfxmode=auto
+    set gfxpayload=keep
+    terminal_output gfxterm
+else
+    set gfxmode=auto
+    set gfxpayload=keep
+    terminal_output gfxterm
 fi
-
-set gfxmode=auto
-set gfxpayload=keep
-terminal_output gfxterm
 
 set color_normal=light-gray/black
 set color_highlight=black/light-cyan

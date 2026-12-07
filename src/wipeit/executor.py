@@ -5,11 +5,18 @@ from __future__ import annotations
 import os
 import shlex
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
 from typing import Callable, Optional
+
+try:
+    import termios
+except ImportError:
+    termios = None  # type: ignore[assignment]
 
 from .models import (
     AtaSecurityInfo,
@@ -151,15 +158,77 @@ class SystemBackend:
         except OSError as exc:
             return CommandResult(command=command, return_code=1, stderr=str(exc))
 
+    @staticmethod
+    def _build_interactive_env(command: list[str]) -> Optional[dict[str, str]]:
+        """Adjust TERM for 8-bit libncurses6 TUIs (like nwipe) running under fbterm."""
+        if not command:
+            return None
+        prog = os.path.basename(command[0])
+        if prog == "nwipe" and os.environ.get("FBTERM"):
+            env = os.environ.copy()
+            env["NCURSES_NO_UTF8_ACS"] = "1"
+            if (
+                os.path.isfile("/etc/terminfo/f/fbterm-noacs")
+                or os.path.isfile("/usr/share/terminfo/f/fbterm-noacs")
+            ):
+                env["TERM"] = "fbterm-noacs"
+            else:
+                env["TERM"] = "ansi"
+            return env
+        return None
+
     def run_interactive(self, command: list[str]) -> CommandResult:
-        """Run a foreground interactive command inheriting stdin/stdout/stderr (e.g. nwipe, bash)."""
+        """Run a foreground interactive command inheriting stdin/stdout/stderr (e.g. nwipe, bash).
+
+        Safely ignores SIGINT in the parent while waiting for the child to exit cleanly
+        (so Ctrl+C inside nwipe does not abort waiting early), and restores TTY termios
+        state afterwards so the parent interactive menu never freezes.
+        """
+        saved_termios = None
+        stdin_fd: Optional[int] = None
+        if termios is not None:
+            try:
+                if sys.stdin.isatty():
+                    stdin_fd = sys.stdin.fileno()
+                    saved_termios = termios.tcgetattr(stdin_fd)
+            except (OSError, ValueError):
+                saved_termios = None
+                stdin_fd = None
+
+        run_env = self._build_interactive_env(command)
+        prev_sigint = None
         try:
-            proc = subprocess.run(command, check=False)
-            return CommandResult(command=command, return_code=proc.returncode)
+            proc = subprocess.Popen(command, env=run_env)
+            try:
+                prev_sigint = signal.signal(signal.SIGINT, signal.SIG_IGN)
+            except (ValueError, OSError):
+                prev_sigint = None
+
+            rc = proc.wait()
+            return CommandResult(command=command, return_code=rc)
         except FileNotFoundError as exc:
             return CommandResult(command=command, return_code=127, stderr=str(exc))
         except OSError as exc:
             return CommandResult(command=command, return_code=1, stderr=str(exc))
+        finally:
+            if prev_sigint is not None:
+                try:
+                    signal.signal(signal.SIGINT, prev_sigint)
+                except (ValueError, OSError):
+                    pass
+            if termios is not None and saved_termios is not None and stdin_fd is not None:
+                try:
+                    termios.tcsetattr(stdin_fd, termios.TCSADRAIN, saved_termios)
+                    termios.tcflush(stdin_fd, termios.TCIFLUSH)
+                except OSError:
+                    pass
+            # Ensure alternate screen is exited and cursor/attributes are restored
+            try:
+                if sys.stdout.isatty():
+                    sys.stdout.write("\033[?1049l\033[?25h\033[0m")
+                    sys.stdout.flush()
+            except OSError:
+                pass
 
     def start_async(self, command: list[str]) -> AsyncProcessHandle:
         """Start a background command capturing output to temp files (no pipe deadlock)."""
