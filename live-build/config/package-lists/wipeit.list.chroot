@@ -1,10 +1,13 @@
-# Core kernel & Debian Live runtime
+# Core kernel & minimal Debian Live runtime (minbase)
 linux-image-amd64
 live-boot
 live-config
 live-config-systemd
 systemd-sysv
-dbus
+udev
+kmod
+procps
+xz-utils
 
 # Disk erasure & storage diagnostic tools
 nwipe
@@ -32,8 +35,5 @@ fontconfig
 locales
 kbd
 
-# Handy recovery / troubleshooting CLI tools
-bash-completion
+# Lightweight pager for troubleshooting
 less
-vim-tiny
-tmux

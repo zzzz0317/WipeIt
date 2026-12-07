@@ -7,7 +7,8 @@ SECURITY_MIRROR="${DEBIAN_SECURITY_MIRROR:-http://security.debian.org/debian-sec
 lb config noauto \
     --architecture amd64 \
     --distribution trixie \
-    --archive-areas "main non-free-firmware" \
+    --archive-areas "main" \
+    --debootstrap-options "--variant=minbase" \
     --mirror-bootstrap "${MIRROR}" \
     --mirror-chroot "${MIRROR}" \
     --mirror-binary "${MIRROR}" \
@@ -17,8 +18,11 @@ lb config noauto \
     --bootloaders "syslinux,grub-efi" \
     --debian-installer none \
     --apt-recommends false \
+    --apt-indices false \
     --memtest none \
-    --firmware-chroot true \
+    --firmware-chroot false \
+    --firmware-binary false \
+    --chroot-squashfs-compression-type xz \
     --iso-application "WipeIt Live Disk Erasure System" \
     --iso-publisher "WipeIt Project" \
     --iso-volume "WIPEIT_LIVE" \

@@ -1,6 +1,6 @@
 # WipeIt — 专用硬盘安全清空 LiveUSB / LiveCD Linux 系统
 
-**WipeIt** 是一个基于 **Debian 13 (Trixie)**（Linux 6.12 LTS 内核）构建的轻量级专用 Live Linux 系统，专为安全、彻底清空硬盘而设计：
+**WipeIt** 是一个基于 **Debian 13 (Trixie)**（Linux 6.12 LTS 内核，`minbase` 深度精简 + `xz` 高压缩，ISO 体积约 **180–230 MB**）构建的轻量级专用 Live Linux 系统，专为安全、彻底清空硬盘而设计：
 
 - **双模式启动**：生成标准 Hybrid ISO（`iso-hybrid`），同时支持 **UEFI (GRUB-EFI + Secure Boot 签名引导)** 与 **Legacy BIOS (ISOLINUX/SYSLINUX)**，可直接刻录为 LiveCD 或写入 U 盘（`dd` / Rufus / BalenaEtcher / Ventoy）。
 - **支持 RAM 模式 (`toram`)**：启动菜单额外提供加载到内存选项，启动后可安全拔出 U 盘。

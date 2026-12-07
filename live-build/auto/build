@@ -1,4 +1,7 @@
 #!/bin/bash
 set -eo pipefail
 
+# High-ratio xz squashfs options (1MB blocks + x86 BCJ filter)
+export MKSQUASHFS_OPTIONS="-b 1048576 -Xbcj x86"
+
 lb build noauto "${@}" 2>&1 | tee build.log
