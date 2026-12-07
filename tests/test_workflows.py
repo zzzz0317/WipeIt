@@ -127,14 +127,33 @@ class TestWorkflows(unittest.TestCase):
         )
         self.assertFalse(backend.get_mock_ata_security("/dev/sdb").enabled)
 
-    def test_main_app_smoke_refresh_toggle_hdd_quit(self) -> None:
+    def test_main_app_startup_default_english_and_disclaimer(self) -> None:
         backend = MockBackend(fast_mode=True)
-        # Refresh ("r"), toggle to English ("l"), launch HDD ("3"), pause (""), quit ("q")
-        ui, io = self._make_ui(["r", "l", "3", "", "q"], lang="zh")
+        # Press Enter for default English (""), Enter to accept disclaimer (""), quit ("q")
+        ui, io = self._make_ui(["", "", "q"], lang="en")
         app = WipeItApp(backend=backend, ui=ui)
         rc = app.run()
 
         self.assertEqual(rc, 0)
+        self.assertIn("=== Select Language ===", io.full_text)
+        self.assertIn("[1] English (Default)", io.full_text)
+        self.assertIn("IMPORTANT NOTICE & DISCLAIMER", io.full_text)
+        self.assertIn("CANNOT be recovered", io.full_text)
+        self.assertIn("All Detected Storage Devices", io.full_text)
+        self.assertEqual(ui.tr.lang, "en")
+
+    def test_main_app_smoke_select_chinese_disclaimer_refresh_toggle_hdd_quit(self) -> None:
+        backend = MockBackend(fast_mode=True)
+        # Choose "2" (Chinese), Enter to accept disclaimer (""),
+        # Refresh ("r"), toggle to English ("l"), launch HDD ("3"), pause (""), quit ("q")
+        ui, io = self._make_ui(["2", "", "r", "l", "3", "", "q"], lang="en")
+        app = WipeItApp(backend=backend, ui=ui)
+        rc = app.run()
+
+        self.assertEqual(rc, 0)
+        self.assertIn("=== Select Language ===", io.full_text)
+        self.assertIn("重要声明与免责条款", io.full_text)
+        self.assertIn("无法通过任何手段恢复", io.full_text)
         self.assertIn("Samsung SSD 980 PRO 1TB", io.full_text)
         self.assertIn("BOOT MEDIA (Protected)", io.full_text)
         self.assertEqual(backend.executed_commands, [["nwipe", "--exclude", "/dev/sde"]])

@@ -105,6 +105,22 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "power_cancel": "[0] 返回主菜单",
         "entering_shell": "正在启动 Root Shell，输入 exit 可返回 WipeIt 菜单...",
         "non_root_warn": "提示：当前非 root 权限运行，实际硬件擦除命令需要 root 权限。",
+        "disclaimer_title": "重要声明与免责条款 (请仔细阅读)",
+        "disclaimer_body": (
+            "1. 不可逆数据销毁：本工具使用硬盘底层指令（ATA Secure Erase、NVMe Sanitize、\n"
+            "   NVMe Format）或软件覆写（Nwipe）彻底清空所选硬盘。\n"
+            "   清空完成后，硬盘上的所有数据将永久销毁，无法通过任何手段恢复！\n"
+            "\n"
+            "2. 核对目标设备：执行每条命令前，请务必仔细核对设备路径（/dev/...）、\n"
+            "   容量、品牌型号及序列号，避免误选存有重要数据的硬盘。\n"
+            "\n"
+            "3. 切勿中途断电：固态硬盘擦除（尤其是 ATA Secure Erase / NVMe Sanitize）\n"
+            "   进行期间请勿强制断电或拔出硬盘，以免导致设备异常或锁盘。\n"
+            "\n"
+            "4. 免责声明：本软件按“原样”提供，不提供任何明示或暗示的担保。\n"
+            "   因误操作或硬件故障造成的一切数据丢失与损失，均由使用者自行承担。"
+        ),
+        "disclaimer_prompt": "按 Enter 键确认已知晓上述风险并进入主菜单（按 Ctrl+C 退出）: ",
     },
     "en": {
         "app_title": "WipeIt Secure Disk Erasure System",
@@ -208,6 +224,22 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "power_cancel": "[0] Return to main menu",
         "entering_shell": "Starting root shell. Type 'exit' to return to WipeIt...",
         "non_root_warn": "Note: Not running as root. Real disk erasure requires root privileges.",
+        "disclaimer_title": "IMPORTANT NOTICE & DISCLAIMER (READ CAREFULLY)",
+        "disclaimer_body": (
+            "1. IRREVERSIBLE DATA LOSS: WipeIt permanently erases selected drives using\n"
+            "   hardware-level commands (ATA Secure Erase, NVMe Sanitize, NVMe Format)\n"
+            "   or software overwrite (Nwipe). Once wiped, data CANNOT be recovered!\n"
+            "\n"
+            "2. VERIFY TARGET DISKS: Carefully double-check the device path (/dev/...),\n"
+            "   capacity, model, and serial number before confirming any command.\n"
+            "\n"
+            "3. DO NOT INTERRUPT POWER: Never power off or disconnect an SSD while\n"
+            "   ATA Secure Erase or NVMe Sanitize is in progress.\n"
+            "\n"
+            "4. DISCLAIMER: This software is provided 'AS IS' without warranty of any\n"
+            "   kind. You assume full responsibility for any data loss or damage."
+        ),
+        "disclaimer_prompt": "Press Enter to acknowledge and continue to the main menu (Ctrl+C to exit): ",
     },
 }
 

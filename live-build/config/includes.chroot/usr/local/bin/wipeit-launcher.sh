@@ -24,8 +24,8 @@ if [ -e /dev/fb0 ] && command -v fbterm >/dev/null 2>&1; then
     fi
     fbterm --font-names="WenQuanYi Micro Hei Mono,WenQuanYi Micro Hei" --font-size="${FONT_SIZE}" -- /usr/local/bin/wipeit
 else
-    # Fallback to English on bare VGA / serial consoles where CJK glyphs cannot render
-    WIPEIT_LANG=en /usr/local/bin/wipeit
+    # Fallback on bare VGA / serial consoles without framebuffer (startup menu defaults to English)
+    /usr/local/bin/wipeit
 fi
 
 echo ""

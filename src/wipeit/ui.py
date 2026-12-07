@@ -177,6 +177,59 @@ class ConsoleUI:
         }
         return self.t(mapping.get(disk_type, "type_other"))
 
+    def prompt_startup_language(self) -> Optional[str]:
+        """Display an English startup language menu defaulting to English. Returns 'en', 'zh', or None on cancel."""
+        raw_linux_console = os.environ.get("TERM", "") == "linux" and not os.environ.get("FBTERM")
+        zh_label = (
+            "[2] Chinese (简体中文)"
+            if not raw_linux_console
+            else "[2] Chinese (requires framebuffer for CJK glyphs)"
+        )
+        line = "=" * 78
+        while True:
+            self.clear()
+            self.say(style(line, Ansi.CYAN, enabled=self.use_color))
+            self.say(
+                style("  WipeIt Secure Disk Erasure System  (v1.0.0)", Ansi.BOLD, Ansi.CYAN, enabled=self.use_color)
+            )
+            self.say(style(line, Ansi.CYAN, enabled=self.use_color))
+            self.say()
+            self.say(style("=== Select Language ===", Ansi.BOLD, enabled=self.use_color))
+            self.say("  [1] English (Default)")
+            self.say(f"  {zh_label}")
+            self.say()
+            try:
+                raw = self._input(
+                    style("Select language [1]: ", Ansi.BOLD, Ansi.WHITE, enabled=self.use_color)
+                ).strip().lower()
+            except (KeyboardInterrupt, EOFError):
+                return None
+
+            if raw in ("", "1", "en", "english"):
+                return "en"
+            if raw in ("2", "zh", "cn", "chinese"):
+                return "zh"
+            self.error("Invalid selection. Enter 1 for English, 2 for Chinese, or press Enter for default.")
+
+    def show_disclaimer(self) -> bool:
+        """Display the data-loss disclaimer in the active language and wait for Enter to confirm."""
+        self.clear()
+        border = "=" * 78
+        self.say(style(border, Ansi.RED, enabled=self.use_color))
+        self.say(style(f"  [!] {self.t('disclaimer_title')}", Ansi.BOLD, Ansi.RED, enabled=self.use_color))
+        self.say(style(border, Ansi.RED, enabled=self.use_color))
+        self.say()
+        for line in self.t("disclaimer_body").splitlines():
+            self.say(f"  {line}" if line else "")
+        self.say()
+        self.say(style(border, Ansi.YELLOW, enabled=self.use_color))
+        self.say()
+        try:
+            self._input(style(self.t("disclaimer_prompt"), Ansi.BOLD, Ansi.YELLOW, enabled=self.use_color))
+            return True
+        except (KeyboardInterrupt, EOFError):
+            return False
+
     def render_header(
         self,
         boot_mode: str,

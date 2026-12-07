@@ -18,11 +18,7 @@ def _detect_default_lang() -> str:
     env_lang = os.environ.get("WIPEIT_LANG", "").strip().lower()
     if env_lang in ("zh", "en"):
         return env_lang
-    # On raw Linux virtual console without fbterm, Chinese glyphs cannot render cleanly
-    term = os.environ.get("TERM", "")
-    if term == "linux" and not os.environ.get("FBTERM"):
-        return "en"
-    return "zh"
+    return "en"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -39,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--lang",
         choices=["zh", "en"],
         default=None,
-        help="UI language (default: auto-detected, zh on UTF-8/fbterm terminals)",
+        help="Skip startup language menu and start directly in the specified language",
     )
     parser.add_argument(
         "--no-color",
@@ -71,7 +67,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         use_color=not args.no_color,
         clear_enabled=not args.no_clear,
     )
-    app = WipeItApp(backend=backend, ui=ui)
+    app = WipeItApp(
+        backend=backend,
+        ui=ui,
+        prompt_language=(args.lang is None),
+        show_disclaimer=True,
+    )
     return app.run()
 
 

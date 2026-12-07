@@ -17,9 +17,17 @@ from .workflows.sata import run_sata_workflow
 class WipeItApp:
     """Main controller for the WipeIt interactive console menu."""
 
-    def __init__(self, backend: SystemBackend, ui: ConsoleUI) -> None:
+    def __init__(
+        self,
+        backend: SystemBackend,
+        ui: ConsoleUI,
+        prompt_language: bool = True,
+        show_disclaimer: bool = True,
+    ) -> None:
         self.backend = backend
         self.ui = ui
+        self.prompt_language = prompt_language
+        self.show_disclaimer = show_disclaimer
         self.disks: list[DiskInfo] = []
         self.boot_mode: str = backend.detect_boot_mode()
         self.boot_media: Optional[str] = None
@@ -69,6 +77,16 @@ class WipeItApp:
         self.backend.run_interactive([shell])
 
     def run(self) -> int:
+        if self.prompt_language:
+            chosen_lang = self.ui.prompt_startup_language()
+            if chosen_lang is None:
+                return 0
+            self.ui.tr.lang = chosen_lang
+
+        if self.show_disclaimer:
+            if not self.ui.show_disclaimer():
+                return 0
+
         self.refresh_disks()
         while True:
             try:

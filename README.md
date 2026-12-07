@@ -1,62 +1,64 @@
 # WipeIt
 
-基于 **Debian 13 (Trixie)** 构建的专用硬盘清空 LiveUSB / LiveCD 系统，支持 **UEFI (含 Secure Boot) + Legacy BIOS** 双启动，默认复制到内存运行（`toram`）。
+**English** | [简体中文](README.zh.md)
 
-## 功能
+A dedicated **Debian 13 (Trixie)** LiveUSB / LiveCD Linux system for secure disk erasure, supporting **UEFI (with Secure Boot) + Legacy BIOS** hybrid boot and defaulting to **Copy-to-RAM (`toram`)** mode.
 
-- 自动识别所有存储设备（类型、路径、容量、型号、序列号），并自动保护当前启动盘。
-- **NVMe 固态硬盘**：`NVMe Sanitize`（异步轮询进度）、`NVMe Format`、`Nwipe`，支持多选。
-- **SATA 固态硬盘**：`ATA Secure Erase` / `Enhanced Secure Erase`（自动检测 `FROZEN` 并引导解冻，异步监控）、`Nwipe`，支持多选。
-- **机械硬盘 (HDD)**：直接启动 `Nwipe`。
-- 固态硬盘执行的**每一条命令均需用户确认**。
+## Features
 
-## 构建 ISO
+- Automatically discovers all storage devices (type, device path, capacity, model, serial number) and protects the active Live boot medium.
+- **NVMe SSD**: `NVMe Sanitize` (asynchronous background polling with progress), `NVMe Format`, and `Nwipe`, with multi-disk selection.
+- **SATA SSD**: `ATA Secure Erase` / `Enhanced Secure Erase` (automatic `FROZEN` detection with unfreeze guidance and async status monitoring) and `Nwipe`, with multi-disk selection.
+- **HDD**: Launches `Nwipe` directly (automatically excluding the Live boot medium).
+- **Per-command confirmation** for every command executed against SSDs, plus a startup language menu (English default / Chinese) and irreversible data-loss disclaimer.
 
-### Docker（推荐）
+## Build the ISO
+
+### Docker (Recommended)
 
 ```bash
 chmod +x build-iso.sh
 ./build-iso.sh --docker
 ```
 
-国内加速构建：
+Optionally override the Debian mirror:
 
 ```bash
-DEBIAN_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/debian \
-DEBIAN_SECURITY_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/debian-security \
+DEBIAN_MIRROR=http://deb.debian.org/debian \
+DEBIAN_SECURITY_MIRROR=http://security.debian.org/debian-security \
 ./build-iso.sh --docker
 ```
 
-### Debian / Ubuntu 原生构建
+### Native Build on Debian / Ubuntu
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y live-build debootstrap apt-utils xorriso squashfs-tools \
-    isolinux syslinux-common syslinux-efi grub-efi-amd64-bin grub-efi-amd64-signed \
-    shim-signed grub-pc-bin mtools dosfstools
+    isolinux syslinux-common syslinux-efi grub-common grub-efi-amd64-bin \
+    grub-efi-amd64-signed shim-signed grub-pc-bin mtools dosfstools
 
 sudo ./build-iso.sh
 ```
 
-输出文件：`dist/wipeit-live-amd64.hybrid.iso`（推送至 GitHub 也会通过 Actions 自动构建）。
+Output: `dist/wipeit-live-amd64.hybrid.iso` (GitHub Actions also builds and uploads the ISO automatically on push).
 
-## 写盘启动
+## Flash & Boot
 
-- **Linux / macOS**：`sudo dd if=dist/wipeit-live-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress conv=fsync`
-- **Windows**：使用 Rufus / BalenaEtcher / Ventoy。
+- **Linux / macOS**: `sudo dd if=dist/wipeit-live-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress conv=fsync`
+- **Windows**: Use Rufus, BalenaEtcher, or Ventoy.
 
-开机后自动登录 `tty1` 进入交互菜单；`Alt+F2` 可切换到备用 Root Shell。
+After boot, `tty1` automatically logs in as `root` and opens WipeIt. Press `Alt+F2` to switch to a spare root shell.
 
-## 本地演示与测试
+## Local Demo & Tests
 
-演示模式（模拟硬盘，不触碰真实磁盘）：
+Run the interactive menu safely in simulated hardware mode (makes zero disk changes):
 
 ```bash
 pip install -e .
 wipeit --demo
 ```
 
-运行单元测试：
+Run unit tests:
 
 ```bash
 python -m unittest discover -s tests -v
