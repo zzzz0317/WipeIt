@@ -5,6 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     live-build \
     debootstrap \
+    apt-utils \
     squashfs-tools \
     xorriso \
     isolinux \

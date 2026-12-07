@@ -51,7 +51,7 @@ DEBIAN_SECURITY_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/debian-security \
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y live-build debootstrap xorriso squashfs-tools \
+sudo apt-get install -y live-build debootstrap apt-utils xorriso squashfs-tools \
     isolinux syslinux-common syslinux-efi grub-efi-amd64-bin grub-efi-amd64-signed shim-signed \
     grub-pc-bin mtools dosfstools
 
