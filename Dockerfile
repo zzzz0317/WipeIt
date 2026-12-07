@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     isolinux \
     syslinux-common \
     syslinux-efi \
+    grub-common \
     grub-efi-amd64-bin \
     grub-efi-amd64-signed \
     shim-signed \
