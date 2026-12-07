@@ -99,3 +99,11 @@ sudo ./build-iso.sh
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+---
+
+## 开源许可与第三方组件声明
+
+- **WipeIt 项目本身**：本仓库中的自研代码（`src/wipeit`）、构建脚本（`build-iso.sh`、`Dockerfile`）与 Live 系统配置（`live-build/`）均采用 **[GNU General Public License v3.0 or later (GPL-3.0-or-later)](LICENSE)** 协议开源。
+- **Live ISO 镜像与第三方组件**：通过本仓库构建生成的 Live ISO 镜像为多组件聚合分发介质，其中包含的 Debian 13 (Trixie) 操作系统软件包（如 Linux 内核、`nwipe`、`nvme-cli`、`hdparm`、GRUB、ISOLINUX、`fbterm`、文泉驿微米黑字体等）及 `non-free-firmware` 硬件固件均各自受其原始许可证约束，不因本项目的 GPLv3 许可而改变其原有授权条款。
+- **免责声明**：本工具执行不可逆的底层磁盘数据清空操作，使用前请务必仔细核对目标设备路径、型号、序列号及待执行命令。依照 GPLv3 协议第 15–16 条，本软件按“现状”（AS IS）提供，不附带任何明示或暗示的担保，作者及贡献者不对因使用或无法使用本软件导致的数据丢失或任何其他损失承担责任。
