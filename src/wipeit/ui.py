@@ -9,6 +9,7 @@ from typing import Callable, Optional
 
 from tabulate import tabulate
 
+from . import __version__, format_display_version
 from .discovery import format_size
 from .executor import format_command
 from .i18n import Translator
@@ -110,12 +111,14 @@ class ConsoleUI:
         clear_enabled: bool = True,
         input_fn: Callable[[str], str] = input,
         print_fn: Callable[..., None] = print,
+        version: Optional[str] = None,
     ) -> None:
         self.tr = translator
         self.use_color = use_color and self._supports_ansi()
         self.clear_enabled = clear_enabled
         self._input = input_fn
         self._print = print_fn
+        self.version = version if version is not None else __version__
 
     @staticmethod
     def _supports_ansi() -> bool:
@@ -189,8 +192,14 @@ class ConsoleUI:
         while True:
             self.clear()
             self.say(style(line, Ansi.CYAN, enabled=self.use_color))
+            display_ver = format_display_version(self.version)
             self.say(
-                style("  WipeIt Secure Disk Erasure System  (v1.0.0)", Ansi.BOLD, Ansi.CYAN, enabled=self.use_color)
+                style(
+                    f"  WipeIt Secure Disk Erasure System  ({display_ver})",
+                    Ansi.BOLD,
+                    Ansi.CYAN,
+                    enabled=self.use_color,
+                )
             )
             self.say(style(line, Ansi.CYAN, enabled=self.use_color))
             self.say()
@@ -239,7 +248,8 @@ class ConsoleUI:
     ) -> None:
         line = "=" * 78
         self.say(style(line, Ansi.CYAN, enabled=self.use_color))
-        title = f"  {self.t('app_title')}  (v1.0.0)"
+        display_ver = format_display_version(self.version)
+        title = f"  {self.t('app_title')}  ({display_ver})"
         self.say(style(title, Ansi.BOLD, Ansi.CYAN, enabled=self.use_color))
         self.say(style(line, Ansi.CYAN, enabled=self.use_color))
         media_str = boot_media if boot_media else self.t("boot_media_none")

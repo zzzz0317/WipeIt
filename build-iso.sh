@@ -4,15 +4,42 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST_DIR="${SCRIPT_DIR}/dist"
 WORK_DIR="${SCRIPT_DIR}/build/live"
-ISO_NAME="wipeit-live-amd64.hybrid.iso"
+
+resolve_version() {
+    if [[ -n "${WIPEIT_VERSION:-}" ]]; then
+        printf '%s' "${WIPEIT_VERSION}"
+        return
+    fi
+    if command -v git >/dev/null 2>&1 && git -c "safe.directory=${SCRIPT_DIR}" -C "${SCRIPT_DIR}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        local exact_tag
+        exact_tag="$(git -c "safe.directory=${SCRIPT_DIR}" -C "${SCRIPT_DIR}" describe --tags --exact-match HEAD 2>/dev/null || true)"
+        if [[ -n "${exact_tag}" ]]; then
+            printf '%s' "${exact_tag}"
+            return
+        fi
+        local short_hash
+        short_hash="$(git -c "safe.directory=${SCRIPT_DIR}" -C "${SCRIPT_DIR}" rev-parse --short=7 HEAD 2>/dev/null || true)"
+        if [[ -n "${short_hash}" ]]; then
+            printf 'snapshot-%s' "${short_hash}"
+            return
+        fi
+    fi
+    printf 'snapshot-unknown'
+}
+
+WIPEIT_VERSION="$(resolve_version)"
+export WIPEIT_VERSION
+SAFE_VERSION="${WIPEIT_VERSION//\//-}"
+ISO_NAME="wipeit-live-${SAFE_VERSION}-amd64.hybrid.iso"
 
 if [[ "${1:-}" == "--docker" ]]; then
-    echo "[WipeIt] Building Live ISO via Docker..."
+    echo "[WipeIt] Building Live ISO via Docker (version: ${WIPEIT_VERSION})..."
     docker build -t wipeit-builder "${SCRIPT_DIR}"
     mkdir -p "${DIST_DIR}"
     docker run --rm --privileged \
         -e "DEBIAN_MIRROR=${DEBIAN_MIRROR:-http://deb.debian.org/debian}" \
         -e "DEBIAN_SECURITY_MIRROR=${DEBIAN_SECURITY_MIRROR:-http://security.debian.org/debian-security}" \
+        -e "WIPEIT_VERSION=${WIPEIT_VERSION}" \
         -v "${SCRIPT_DIR}:/workspace" \
         wipeit-builder
     exit 0
@@ -40,6 +67,16 @@ cp -a "${SCRIPT_DIR}/live-build/." "${WORK_DIR}/"
 mkdir -p "${WORK_DIR}/config/includes.chroot/opt/wipeit/src"
 cp -a "${SCRIPT_DIR}/src/wipeit" "${WORK_DIR}/config/includes.chroot/opt/wipeit/src/"
 find "${WORK_DIR}/config/includes.chroot/opt/wipeit/src" -name "__pycache__" -type d -exec rm -rf {} +
+
+# Bake resolved build version into the bundled WipeIt package
+ESCAPED_VERSION="${WIPEIT_VERSION//\\/\\\\}"
+ESCAPED_VERSION="${ESCAPED_VERSION//\"/\\\"}"
+cat > "${WORK_DIR}/config/includes.chroot/opt/wipeit/src/wipeit/_build_version.py" <<EOF
+"""Auto-generated build version metadata."""
+
+BUILD_VERSION = "${ESCAPED_VERSION}"
+EOF
+echo "[WipeIt] Embedded software version: ${WIPEIT_VERSION}"
 
 # Normalize line endings (safety for Windows checkouts) and enforce executable bits
 for f in \
@@ -79,7 +116,8 @@ cp -f "${BUILT_ISO}" "${DIST_DIR}/${ISO_NAME}"
 echo ""
 echo "========================================================================"
 echo "[WipeIt] Live ISO built successfully!"
-echo "  ISO:    ${DIST_DIR}/${ISO_NAME}"
-echo "  SHA256: ${DIST_DIR}/${ISO_NAME}.sha256"
+echo "  Version: ${WIPEIT_VERSION}"
+echo "  ISO:     ${DIST_DIR}/${ISO_NAME}"
+echo "  SHA256:  ${DIST_DIR}/${ISO_NAME}.sha256"
 echo "  Supports: UEFI (GRUB-EFI) + Legacy BIOS (ISOLINUX/SYSLINUX), LiveUSB & LiveCD"
 echo "========================================================================"

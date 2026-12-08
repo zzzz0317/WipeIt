@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wipeit"
-version = "1.0.0"
+dynamic = ["version"]
 description = "Interactive Live Linux disk erasure tool supporting ATA Secure Erase, NVMe Format, NVMe Sanitize, and Nwipe"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -20,3 +20,6 @@ wipeit = "wipeit.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "wipeit._pep440_version"}

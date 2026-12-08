@@ -9,3 +9,4 @@ dist/
 *.iso
 *.sha256
 build.log
+src/wipeit/_build_version.py

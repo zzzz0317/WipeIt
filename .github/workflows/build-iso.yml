@@ -1,11 +1,16 @@
-name: Build WipeIt Live ISO & Test
+name: Build WipeIt Live ISO & Release
 
 on:
   push:
     branches: [ main, master ]
+    tags:
+      - '*'
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -13,32 +18,104 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Determine build version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+            VERSION="snapshot-${SHORT_SHA}"
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "Resolved WipeIt version: ${VERSION}"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install dependencies
+        env:
+          WIPEIT_VERSION: ${{ steps.version.outputs.version }}
         run: |
           python -m pip install --upgrade pip
           pip install -e .
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
+      - name: Verify CLI version and run unit tests
+        env:
+          WIPEIT_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          wipeit --version
+          python -m unittest discover -s tests -v
 
   build-iso:
     name: Build Hybrid UEFI + Legacy BIOS Live ISO
     needs: test
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request'
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      safe_version: ${{ steps.version.outputs.safe_version }}
+      iso_name: ${{ steps.version.outputs.iso_name }}
+      artifact_name: ${{ steps.version.outputs.artifact_name }}
     steps:
       - uses: actions/checkout@v4
+      - name: Determine build version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+            VERSION="snapshot-${SHORT_SHA}"
+          fi
+          SAFE_VERSION="${VERSION//\//-}"
+          ISO_NAME="wipeit-live-${SAFE_VERSION}-amd64.hybrid.iso"
+          ARTIFACT_NAME="wipeit-live-${SAFE_VERSION}-amd64-iso"
+          {
+            echo "version=${VERSION}"
+            echo "safe_version=${SAFE_VERSION}"
+            echo "iso_name=${ISO_NAME}"
+            echo "artifact_name=${ARTIFACT_NAME}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "Resolved WipeIt version: ${VERSION} (ISO: ${ISO_NAME})"
       - name: Build WipeIt Live ISO in Docker
+        env:
+          WIPEIT_VERSION: ${{ steps.version.outputs.version }}
         run: |
           chmod +x build-iso.sh
           ./build-iso.sh --docker
       - name: Upload Live ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wipeit-live-amd64-iso
+          name: ${{ steps.version.outputs.artifact_name }}
           path: |
-            dist/wipeit-live-amd64.hybrid.iso
-            dist/wipeit-live-amd64.hybrid.iso.sha256
+            dist/${{ steps.version.outputs.iso_name }}
+            dist/${{ steps.version.outputs.iso_name }}.sha256
           retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build-iso
+    runs-on: ubuntu-latest
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write
+    steps:
+      - name: Download Live ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build-iso.outputs.artifact_name }}
+          path: dist
+      - name: Verify ISO checksum
+        working-directory: dist
+        run: sha256sum -c "${{ needs.build-iso.outputs.iso_name }}.sha256"
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: WipeIt ${{ needs.build-iso.outputs.version }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            dist/${{ needs.build-iso.outputs.iso_name }}
+            dist/${{ needs.build-iso.outputs.iso_name }}.sha256
