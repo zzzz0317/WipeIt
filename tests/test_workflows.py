@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from wipeit import PROJECT_URL
 from wipeit.app import WipeItApp
 from wipeit.executor import MockBackend
 from wipeit.i18n import Translator
@@ -140,6 +141,8 @@ class TestWorkflows(unittest.TestCase):
         self.assertIn("IMPORTANT NOTICE & DISCLAIMER", io.full_text)
         self.assertIn("CANNOT be recovered", io.full_text)
         self.assertIn("All Detected Storage Devices", io.full_text)
+        self.assertEqual(io.full_text.count("WipeIt Secure Disk Erasure System"), 3)
+        self.assertEqual(io.full_text.count(PROJECT_URL), 3)
         self.assertEqual(ui.tr.lang, "en")
 
     def test_main_app_smoke_select_chinese_disclaimer_refresh_toggle_hdd_quit(self) -> None:
@@ -152,11 +155,42 @@ class TestWorkflows(unittest.TestCase):
 
         self.assertEqual(rc, 0)
         self.assertIn("=== Select Language ===", io.full_text)
+        self.assertIn("WipeIt Secure Disk Erasure System", io.full_text)
+        self.assertIn("WipeIt 硬盘安全清空系统", io.full_text)
+        self.assertIn(PROJECT_URL, io.full_text)
+        self.assertNotIn("Project:", io.full_text)
+        self.assertNotIn("项目链接:", io.full_text)
         self.assertIn("重要声明与免责条款", io.full_text)
         self.assertIn("无法通过任何手段恢复", io.full_text)
         self.assertIn("Samsung SSD 980 PRO 1TB", io.full_text)
         self.assertIn("BOOT MEDIA (Protected)", io.full_text)
         self.assertEqual(backend.executed_commands, [["nwipe", "--exclude", "/dev/sde"]])
+
+    def test_language_disclaimer_and_main_menus_each_render_title_and_link(self) -> None:
+        for lang, expected_title in [
+            ("en", "WipeIt Secure Disk Erasure System"),
+            ("zh", "WipeIt 硬盘安全清空系统"),
+        ]:
+            # 1. Language menu (always English)
+            ui_lang, io_lang = self._make_ui(["1"], lang=lang)
+            ui_lang.prompt_startup_language()
+            self.assertIn("WipeIt Secure Disk Erasure System", io_lang.full_text)
+            self.assertIn(PROJECT_URL, io_lang.full_text)
+            self.assertNotIn("Project:", io_lang.full_text)
+
+            # 2. Disclaimer menu (localized)
+            ui_disc, io_disc = self._make_ui([""], lang=lang)
+            self.assertTrue(ui_disc.show_disclaimer())
+            self.assertIn(expected_title, io_disc.full_text)
+            self.assertIn(PROJECT_URL, io_disc.full_text)
+            self.assertNotIn("项目链接:", io_disc.full_text)
+
+            # 3. Main menu header (localized)
+            ui_main, io_main = self._make_ui([], lang=lang)
+            ui_main.render_header(boot_mode="UEFI", boot_media="/dev/sde", is_demo=True, is_root=True)
+            self.assertIn(expected_title, io_main.full_text)
+            self.assertIn(PROJECT_URL, io_main.full_text)
+            self.assertNotIn("项目链接:", io_main.full_text)
 
 
 if __name__ == "__main__":

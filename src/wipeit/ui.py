@@ -8,11 +8,12 @@ import time
 from typing import Callable, Optional
 
 from tabulate import tabulate
+from wcwidth import wcswidth
 
-from . import __version__, format_display_version
+from . import PROJECT_URL, __version__, format_display_version
 from .discovery import format_size
 from .executor import format_command
-from .i18n import Translator
+from .i18n import TRANSLATIONS, Translator
 from .models import (
     AsyncJobRecord,
     AtaSecurityInfo,
@@ -27,6 +28,7 @@ class Ansi:
     RESET = "\033[0m"
     BOLD = "\033[1m"
     DIM = "\033[2m"
+    UNDERLINE = "\033[4m"
     RED = "\033[31m"
     GREEN = "\033[32m"
     YELLOW = "\033[33m"
@@ -40,6 +42,16 @@ def style(text: str, *codes: str, enabled: bool = True) -> str:
     if not enabled or not codes:
         return text
     return "".join(codes) + text + Ansi.RESET
+
+
+def _display_width(text: str) -> int:
+    width = wcswidth(text)
+    return width if width >= 0 else len(text)
+
+
+def _center_pad(plain_text: str, total_width: int = 78) -> str:
+    pad = max(0, (total_width - _display_width(plain_text)) // 2)
+    return " " * pad
 
 
 def parse_multi_select(raw: str, max_index: int) -> Optional[list[int]]:
@@ -112,6 +124,7 @@ class ConsoleUI:
         input_fn: Callable[[str], str] = input,
         print_fn: Callable[..., None] = print,
         version: Optional[str] = None,
+        project_url: Optional[str] = None,
     ) -> None:
         self.tr = translator
         self.use_color = use_color and self._supports_ansi()
@@ -119,6 +132,7 @@ class ConsoleUI:
         self._input = input_fn
         self._print = print_fn
         self.version = version if version is not None else __version__
+        self.project_url = project_url if project_url is not None else PROJECT_URL
 
     @staticmethod
     def _supports_ansi() -> bool:
@@ -180,6 +194,36 @@ class ConsoleUI:
         }
         return self.t(mapping.get(disk_type, "type_other"))
 
+    def render_project_banner(self, *, force_english: bool = False) -> None:
+        """Render the unified centered project title, version, and project link banner."""
+        width = 78
+        line = "=" * width
+        display_ver = format_display_version(self.version)
+        app_title = (
+            TRANSLATIONS["en"]["app_title"]
+            if force_english
+            else self.t("app_title")
+        )
+        ver_tag = f"({display_ver})"
+        plain_title_line = f"{app_title}  {ver_tag}"
+
+        if self.use_color and app_title.startswith("WipeIt"):
+            styled_title = (
+                style("Wipe", Ansi.BOLD, enabled=True)
+                + style("It", Ansi.BOLD, Ansi.CYAN, enabled=True)
+                + style(app_title[len("WipeIt"):], Ansi.BOLD, enabled=True)
+            )
+        else:
+            styled_title = style(app_title, Ansi.BOLD, Ansi.CYAN, enabled=self.use_color)
+
+        styled_ver = style(ver_tag, Ansi.DIM, enabled=self.use_color)
+        styled_url = style(self.project_url, Ansi.UNDERLINE, Ansi.CYAN, enabled=self.use_color)
+
+        self.say(style(line, Ansi.CYAN, enabled=self.use_color))
+        self.say(f"{_center_pad(plain_title_line, width)}{styled_title}  {styled_ver}")
+        self.say(f"{_center_pad(self.project_url, width)}{styled_url}")
+        self.say(style(line, Ansi.CYAN, enabled=self.use_color))
+
     def prompt_startup_language(self) -> Optional[str]:
         """Display an English startup language menu defaulting to English. Returns 'en', 'zh', or None on cancel."""
         raw_linux_console = os.environ.get("TERM", "") == "linux" and not os.environ.get("FBTERM")
@@ -188,20 +232,9 @@ class ConsoleUI:
             if not raw_linux_console
             else "[2] Chinese (requires framebuffer for CJK glyphs)"
         )
-        line = "=" * 78
         while True:
             self.clear()
-            self.say(style(line, Ansi.CYAN, enabled=self.use_color))
-            display_ver = format_display_version(self.version)
-            self.say(
-                style(
-                    f"  WipeIt Secure Disk Erasure System  ({display_ver})",
-                    Ansi.BOLD,
-                    Ansi.CYAN,
-                    enabled=self.use_color,
-                )
-            )
-            self.say(style(line, Ansi.CYAN, enabled=self.use_color))
+            self.render_project_banner(force_english=True)
             self.say()
             self.say(style("=== Select Language ===", Ansi.BOLD, enabled=self.use_color))
             self.say("  [1] English (Default)")
@@ -223,16 +256,14 @@ class ConsoleUI:
     def show_disclaimer(self) -> bool:
         """Display the data-loss disclaimer in the active language and wait for Enter to confirm."""
         self.clear()
-        border = "=" * 78
-        self.say(style(border, Ansi.RED, enabled=self.use_color))
-        self.say(style(f"  [!] {self.t('disclaimer_title')}", Ansi.BOLD, Ansi.RED, enabled=self.use_color))
-        self.say(style(border, Ansi.RED, enabled=self.use_color))
+        self.render_project_banner()
         self.say()
+        self.say(style(f"  [!] {self.t('disclaimer_title')}", Ansi.BOLD, Ansi.RED, enabled=self.use_color))
+        self.say(style("-" * 78, Ansi.RED, enabled=self.use_color))
         for line in self.t("disclaimer_body").splitlines():
             self.say(f"  {line}" if line else "")
         self.say()
-        self.say(style(border, Ansi.YELLOW, enabled=self.use_color))
-        self.say()
+        self.say(style("=" * 78, Ansi.YELLOW, enabled=self.use_color))
         try:
             self._input(style(self.t("disclaimer_prompt"), Ansi.BOLD, Ansi.YELLOW, enabled=self.use_color))
             return True
@@ -246,12 +277,7 @@ class ConsoleUI:
         is_demo: bool,
         is_root: bool,
     ) -> None:
-        line = "=" * 78
-        self.say(style(line, Ansi.CYAN, enabled=self.use_color))
-        display_ver = format_display_version(self.version)
-        title = f"  {self.t('app_title')}  ({display_ver})"
-        self.say(style(title, Ansi.BOLD, Ansi.CYAN, enabled=self.use_color))
-        self.say(style(line, Ansi.CYAN, enabled=self.use_color))
+        self.render_project_banner()
         media_str = boot_media if boot_media else self.t("boot_media_none")
         self.say(
             f"  {self.t('boot_mode')}: {style(boot_mode, Ansi.BOLD, enabled=self.use_color)}   |   "
