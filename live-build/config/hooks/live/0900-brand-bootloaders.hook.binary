@@ -9,7 +9,7 @@ INITRD_FILE="$(ls live/initrd* 2>/dev/null | head -n 1 || true)"
 VMLINUZ="/${VMLINUZ_FILE:-live/vmlinuz}"
 INITRD="/${INITRD_FILE:-live/initrd.img}"
 
-BASE_APPEND="boot=live components noautologin quiet consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8"
+BASE_APPEND="boot=live components noautologin consoleblank=0 libata.allow_tpm=1 locales=zh_CN.UTF-8"
 
 # Ensure GRUB has full unicode.pf2 font (needed for crisp box-drawing borders & arrows in gfxterm)
 if [ -d boot/grub ]; then
