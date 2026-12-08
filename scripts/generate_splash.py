@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
 def _load_font(size: int, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -82,40 +82,37 @@ def _create_ambient_background(
     return bg.resize((w, h), Image.Resampling.BICUBIC)
 
 
-def _draw_logo(draw: ImageDraw.ImageDraw, x: int, y: int, size: int) -> None:
-    """Draw a sleek minimalist rounded-square drive + erase-ring mark."""
-    r = size // 4
-    stroke = max(2, round(size / 24))
-    draw.rounded_rectangle(
-        (x, y, x + size, y + size),
-        radius=r,
-        fill=(15, 29, 48),
-        outline=(56, 189, 248),
-        width=stroke,
-    )
-    cx = x + size // 2
-    cy = y + size // 2
-    ring_r = int(size * 0.30)
-    draw.arc(
-        (cx - ring_r, cy - ring_r, cx + ring_r, cy + ring_r),
-        start=215,
-        end=145,
-        fill=(56, 189, 248),
-        width=max(3, round(size / 15)),
-    )
-    hub_r = int(size * 0.085)
-    draw.ellipse(
-        (cx - hub_r, cy - hub_r, cx + hub_r, cy + hub_r),
-        fill=(224, 242, 254),
-    )
-    draw.line(
-        [
-            (cx - int(ring_r * 0.65), cy + int(ring_r * 0.65)),
-            (cx - int(ring_r * 0.15), cy + int(ring_r * 0.15)),
-        ],
-        fill=(56, 189, 248),
-        width=max(2, round(size / 18)),
-    )
+LOGO_ASSET_PATH = Path(__file__).resolve().parents[1] / "assets" / "logo" / "wipeit-logo-dark-512.png"
+LIGHT_LOGO_MASTER_PATH = Path(__file__).resolve().parents[1] / "assets" / "logo" / "wipeit-logo-1024.png"
+ICO_SIZES = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+
+
+def _load_logo_image(target_height: int) -> Image.Image:
+    """Load the official dark-mode WipeIt logo PNG, trim transparent margins, and resize smoothly."""
+    if not LOGO_ASSET_PATH.is_file():
+        raise FileNotFoundError(f"Logo asset not found: {LOGO_ASSET_PATH}")
+    logo = Image.open(LOGO_ASSET_PATH).convert("RGBA")
+    bbox = logo.getbbox()
+    if bbox is not None:
+        logo = logo.crop(bbox)
+    w, h = logo.size
+    target_width = max(1, round(w * (target_height / h)))
+    return logo.resize((target_width, target_height), Image.Resampling.LANCZOS)
+
+
+def _draw_brand_wordmark(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+) -> tuple[int, int]:
+    """Draw two-tone 'WipeIt' wordmark ('Wipe' white + 'It' signature cyan #22d8c8) and return (w, h)."""
+    w_bb = draw.textbbox((0, 0), "Wipe", font=font)
+    full_bb = draw.textbbox((0, 0), "WipeIt", font=font)
+    wipe_advance = round(draw.textlength("Wipe", font=font))
+    draw.text((x - full_bb[0], y - full_bb[1]), "Wipe", fill=(248, 250, 252, 252), font=font)
+    draw.text((x - full_bb[0] + wipe_advance, y - full_bb[1]), "It", fill=(34, 216, 200, 252), font=font)
+    return (full_bb[2] - full_bb[0], full_bb[3] - full_bb[1])
 
 
 def generate_uefi_splash(output_path: Path, out_width: int = 1920, out_height: int = 1080) -> None:
@@ -130,73 +127,84 @@ def generate_uefi_splash(output_path: Path, out_width: int = 1920, out_height: i
     img = _create_ambient_background(w, h, glow1_pos=(0.18, 0.16), glow2_pos=(0.82, 0.72))
     draw = ImageDraw.Draw(img, "RGBA")
 
-    # Ultra-thin top accent strip
+    # Ultra-thin top accent strip (#22d8c8 -> #38bdf8 -> #dd8f0d)
     for x in range(w):
         t = x / (w - 1)
-        r = int(34 + 65 * t)
-        g = int(211 - 109 * t)
-        b = int(238 + 3 * t)
-        draw.line([(x, 0), (x, 4)], fill=(r, g, b, 230))
+        if t < 0.76:
+            u = t / 0.76
+            r = int(34 + 22 * u)
+            g = int(216 - 27 * u)
+            b = int(200 + 48 * u)
+        else:
+            u = (t - 0.76) / 0.24
+            r = int(56 + 165 * u)
+            g = int(189 - 46 * u)
+            b = int(248 - 235 * u)
+        draw.line([(x, 0), (x, 4)], fill=(r, g, b, 235))
 
     # Subtle large decorative ring watermark in the far lower-right background
     wm_cx, wm_cy = int(w * 0.88), int(h * 0.68)
     for radius, alpha in [(260, 14), (190, 18), (120, 12)]:
         draw.ellipse(
             (wm_cx - radius, wm_cy - radius, wm_cx + radius, wm_cy + radius),
-            outline=(56, 189, 248, alpha),
+            outline=(34, 216, 200, alpha),
             width=2,
         )
 
     # Clean brand signature block in open lower-right area (above GRUB's bottom key hints)
     right_margin = 108
-    block_y = int(h * 0.65)
+    block_y = int(h * 0.635)
 
-    font_brand = _load_font(62, bold=True)
+    font_brand = _load_font(64, bold=True)
     font_sub = _load_font(22, bold=False)
     font_caps = _load_font(19, bold=False)
     font_url = _load_font(21, mono=True)
 
-    brand_text = "WipeIt"
-    bb = draw.textbbox((0, 0), brand_text, font=font_brand)
-    bw, bh = bb[2] - bb[0], bb[3] - bb[1]
-
-    logo_size = 76
-    logo_gap = 22
-    brand_x = w - right_margin - bw
-    logo_x = brand_x - logo_gap - logo_size
-    logo_y = block_y + 4
-
-    _draw_logo(draw, logo_x, logo_y, logo_size)
-    draw.text((brand_x - bb[0], block_y - bb[1] + 8), brand_text, fill=(248, 250, 252, 250), font=font_brand)
-
-    # Subtitle right-aligned under WipeIt
+    full_bb = draw.textbbox((0, 0), "WipeIt", font=font_brand)
+    bw, bh = full_bb[2] - full_bb[0], full_bb[3] - full_bb[1]
     sub_text = "Secure Disk Erasure System"
     sb = draw.textbbox((0, 0), sub_text, font=font_sub)
-    sw = sb[2] - sb[0]
-    sub_y = block_y + logo_size + 18
-    draw.text((w - right_margin - sw, sub_y), sub_text, fill=(148, 163, 184, 235), font=font_sub)
+    sw, sh = sb[2] - sb[0], sb[3] - sb[1]
 
-    # Subtle accent divider line right-aligned
-    div_y = sub_y + 38
-    draw.line([(w - right_margin - 420, div_y), (w - right_margin, div_y)], fill=(56, 189, 248, 85), width=2)
+    text_col_w = max(bw, sw)
+    text_right = w - right_margin
+    text_left = text_right - text_col_w
+
+    logo_img = _load_logo_image(target_height=104)
+    logo_gap = 24
+    logo_x = text_left - logo_gap - logo_img.width
+    logo_y = block_y - 2
+
+    img.paste(logo_img, (logo_x, logo_y), logo_img)
+    _draw_brand_wordmark(draw, text_left, block_y + 4, font_brand)
+
+    # Subtitle left-aligned directly under WipeIt
+    sub_y = block_y + bh + 16
+    draw.text((text_left, sub_y), sub_text, fill=(148, 163, 184, 235), font=font_sub)
+
+    # Subtle accent divider line right-aligned spanning logo + text block
+    div_y = max(sub_y + sh, logo_y + logo_img.height) + 22
+    div_left = min(logo_x, text_right - 440)
+    draw.line([(div_left, div_y), (text_right, div_y)], fill=(34, 216, 200, 90), width=2)
 
     # Capabilities line right-aligned
-    caps_text = "ATA Secure Erase  ·  NVMe Format / Sanitize  ·  Nwipe"
+    # caps_text = "ATA Secure Erase  ·  NVMe Format / Sanitize  ·  Nwipe"
+    caps_text = "ATA Secure Erase  ·  NVMe Sanitize/Format  ·  Nwipe"
     cb = draw.textbbox((0, 0), caps_text, font=font_caps)
     cw = cb[2] - cb[0]
     caps_y = div_y + 18
-    draw.text((w - right_margin - cw, caps_y), caps_text, fill=(100, 116, 139, 240), font=font_caps)
+    draw.text((text_right - cw, caps_y), caps_text, fill=(100, 116, 139, 240), font=font_caps)
 
     # GitHub link right-aligned
-    url_text = "https://github.com/zzzz0317/WipeIt"
+    # url_text = "https://github.com/zzzz0317/WipeIt"
+    url_text = "github.com/zzzz0317/WipeIt"
     ub = draw.textbbox((0, 0), url_text, font=font_url)
     uw = ub[2] - ub[0]
     url_y = caps_y + 34
-    draw.text((w - right_margin - uw, url_y), url_text, fill=(125, 211, 252, 240), font=font_url)
+    draw.text((text_right - uw, url_y), url_text, fill=(125, 211, 252, 240), font=font_url)
 
-    final = img.convert("RGB")
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    final.save(output_path, format="PNG", optimize=True)
+    img.save(output_path, format="PNG", optimize=True)
     print(f"Generated UEFI {out_width}x{out_height} splash: {output_path} ({output_path.stat().st_size} bytes)")
 
 
@@ -212,25 +220,33 @@ def generate_bios_splash(output_path: Path, out_width: int = 640, out_height: in
     bar_h = max(3, round(4 * k))
     for x in range(w):
         t = x / (w - 1)
-        r = int(34 + 65 * t)
-        g = int(211 - 109 * t)
-        b = int(238 + 3 * t)
-        draw.line([(x, 0), (x, bar_h)], fill=(r, g, b, 230))
+        if t < 0.76:
+            u = t / 0.76
+            r = int(34 + 22 * u)
+            g = int(216 - 27 * u)
+            b = int(200 + 48 * u)
+        else:
+            u = (t - 0.76) / 0.24
+            r = int(56 + 165 * u)
+            g = int(189 - 46 * u)
+            b = int(248 - 235 * u)
+        draw.line([(x, 0), (x, bar_h)], fill=(r, g, b, 235))
 
     margin_x = round(56 * k)
-    logo_size = round(72 * k)
-    header_y = round(42 * k)
-    _draw_logo(draw, margin_x, header_y, logo_size)
+    logo_h = round(92 * k)
+    header_y = round(34 * k)
+    logo_img = _load_logo_image(target_height=logo_h)
+    img.paste(logo_img, (margin_x, header_y), logo_img)
 
     font_brand = _load_font(round(48 * k), bold=True)
     font_sub = _load_font(round(20 * k), bold=False)
     font_url = _load_font(round(20 * k), mono=True)
     font_footer = _load_font(round(19 * k), bold=False)
 
-    text_x = margin_x + logo_size + round(20 * k)
-    draw.text((text_x, header_y - round(2 * k)), "WipeIt", fill=(248, 250, 252, 255), font=font_brand)
+    text_x = margin_x + logo_img.width + round(22 * k)
+    _draw_brand_wordmark(draw, text_x, header_y + round(10 * k), font_brand)
     draw.text(
-        (text_x + round(2 * k), header_y + round(52 * k)),
+        (text_x + round(2 * k), header_y + round(64 * k)),
         "Secure Disk Erasure System",
         fill=(148, 163, 184, 235),
         font=font_sub,
@@ -259,12 +275,14 @@ def generate_bios_splash(output_path: Path, out_width: int = 640, out_height: in
     footer_y = h - round(64 * k)
     draw.text(
         (margin_x + round(4 * k), footer_y),
-        "ATA Secure Erase  ·  NVMe Format / Sanitize  ·  Nwipe",
+        # "ATA Secure Erase  ·  NVMe Format / Sanitize  ·  Nwipe",
+        "ATA Secure Erase  ·  NVMe Sanitize/Format  ·  Nwipe",
         fill=(100, 116, 139, 255),
         font=font_footer,
     )
 
-    url_text = "https://github.com/zzzz0317/WipeIt"
+    # url_text = "https://github.com/zzzz0317/WipeIt"
+    url_text = "github.com/zzzz0317/WipeIt"
     ub = draw.textbbox((0, 0), url_text, font=font_url)
     uw = ub[2] - ub[0]
     draw.text(
@@ -280,8 +298,60 @@ def generate_bios_splash(output_path: Path, out_width: int = 640, out_height: in
     print(f"Generated BIOS {out_width}x{out_height} splash: {output_path} ({output_path.stat().st_size} bytes)")
 
 
+def generate_autorun_icon(output_paths: list[Path]) -> None:
+    """Generate a crisp multi-resolution Windows .ico with a subtle white sticker halo
+    so the hand-drawn brown outlines stay vivid on both Light and Dark Windows Explorer."""
+    if not LIGHT_LOGO_MASTER_PATH.is_file():
+        raise FileNotFoundError(f"Master logo asset not found: {LIGHT_LOGO_MASTER_PATH}")
+
+    src = Image.open(LIGHT_LOGO_MASTER_PATH).convert("RGBA")
+    bbox = src.getbbox()
+    if bbox is not None:
+        src = src.crop(bbox)
+
+    # Fit cropped artwork into a tight centered 512x512 square canvas (~6% margin for halo + breathing room)
+    canvas_size = 512
+    inner_max = int(canvas_size * 0.88)
+    scale = min(inner_max / src.width, inner_max / src.height)
+    rw = max(1, round(src.width * scale))
+    rh = max(1, round(src.height * scale))
+    art = src.resize((rw, rh), Image.Resampling.LANCZOS)
+
+    base = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+    ox = (canvas_size - rw) // 2
+    oy = (canvas_size - rh) // 2
+    base.paste(art, (ox, oy), art)
+
+    # Subtle circular white die-cut contour (invisible on white Light Mode, crisp contrast on Dark Mode)
+    alpha = base.getchannel("A")
+    # Exclude faint ground shadow from halo expansion so bottom stays crisp
+    solid_mask = alpha.point(lambda a: 255 if a > 80 else 0)
+    blurred = solid_mask.filter(ImageFilter.GaussianBlur(5.0))
+    smooth_halo = blurred.point(lambda a: 255 if a >= 40 else int(a * 6.3))
+
+    halo_layer = Image.new("RGBA", (canvas_size, canvas_size), (255, 255, 255, 0))
+    halo_layer.putalpha(smooth_halo)
+    composed = Image.alpha_composite(halo_layer, base)
+
+    for out_path in output_paths:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        composed.save(out_path, format="ICO", sizes=ICO_SIZES)
+        print(f"Generated multi-size ICO ({len(ICO_SIZES)} sizes): {out_path} ({out_path.stat().st_size} bytes)")
+
+
+def generate_autorun_inf(output_path: Path, icon_name: str = "wipeit.ico", label: str = "WipeIt") -> None:
+    """Write Windows autorun.inf with strict CRLF line endings for ISO/USB drive branding."""
+    content = f"[autorun]\r\nicon={icon_name}\r\nlabel={label}\r\n"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_bytes(content.encode("ascii"))
+    print(f"Generated Windows autorun.inf: {output_path} ({output_path.stat().st_size} bytes)")
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
-    boot_dir = root / "live-build" / "config" / "includes.binary" / "boot"
+    binary_root = root / "live-build" / "config" / "includes.binary"
+    boot_dir = binary_root / "boot"
     generate_bios_splash(boot_dir / "splash-bios.png")
     generate_uefi_splash(boot_dir / "splash-uefi.png")
+    generate_autorun_icon([root / "assets" / "logo" / "wipeit.ico", binary_root / "wipeit.ico"])
+    generate_autorun_inf(binary_root / "autorun.inf", icon_name="wipeit.ico", label="WipeIt")

@@ -1,6 +1,14 @@
-# WipeIt
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/wipeit-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo/wipeit-banner-light.svg">
+    <img alt="WipeIt — Secure Disk Erasure System" src="assets/logo/wipeit-banner-light.svg" width="760">
+  </picture>
+</p>
 
-[English](README.md) | **简体中文**
+<p align="center">
+  <a href="README.md">English</a> | <strong>简体中文</strong>
+</p>
 
 基于 **Debian 13 (Trixie)** 构建的专用硬盘清空 LiveUSB / LiveCD 系统，支持 **UEFI (含 Secure Boot) + Legacy BIOS** 双启动，默认复制到内存运行（`toram`）。
 

@@ -1,6 +1,14 @@
-# WipeIt
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/wipeit-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo/wipeit-banner-light.svg">
+    <img alt="WipeIt — Secure Disk Erasure System" src="assets/logo/wipeit-banner-light.svg" width="760">
+  </picture>
+</p>
 
-**English** | [简体中文](README.zh.md)
+<p align="center">
+  <strong>English</strong> | <a href="README.zh.md">简体中文</a>
+</p>
 
 A dedicated **Debian 13 (Trixie)** LiveUSB / LiveCD Linux system for secure disk erasure, supporting **UEFI (with Secure Boot) + Legacy BIOS** hybrid boot and defaulting to **Copy-to-RAM (`toram`)** mode.
 

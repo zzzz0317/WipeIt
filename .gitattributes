@@ -1,5 +1,7 @@
 * text=auto
 *.png binary
+*.ico binary
+autorun.inf text eol=crlf
 *.sh text eol=lf
 *.hook.chroot text eol=lf
 *.hook.binary text eol=lf
