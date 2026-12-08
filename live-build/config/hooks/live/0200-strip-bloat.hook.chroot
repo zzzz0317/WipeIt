@@ -42,6 +42,16 @@ COMPRESS=xz
 EOF
 if command -v update-initramfs >/dev/null 2>&1; then
     update-initramfs -u -k all
+    if command -v lsinitramfs >/dev/null 2>&1; then
+        for img in /boot/initrd.img-*; do
+            [ -f "${img}" ] || continue
+            if lsinitramfs "${img}" | grep -q "9995-wipeit-grub-ram.sh"; then
+                echo "[WipeIt Slim Hook] Verified 9995-wipeit-grub-ram.sh in ${img}"
+            else
+                echo "[WipeIt Slim Hook] WARNING: 9995-wipeit-grub-ram.sh missing from ${img}!" >&2
+            fi
+        done
+    fi
 fi
 
 # 5. Clean apt caches and temporary files

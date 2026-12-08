@@ -1,5 +1,6 @@
 # Core kernel & minimal Debian Live runtime (minbase)
-linux-image-amd64
+# Pinned to 6.12.118-1 (6.12.121-1 / DSA-6688-1 regresses external USB/xHCI enumeration on some laptops)
+linux-image-6.12.118+deb13-amd64
 firmware-intel-graphics
 firmware-amd-graphics
 live-boot

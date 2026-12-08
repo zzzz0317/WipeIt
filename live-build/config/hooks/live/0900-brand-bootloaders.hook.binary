@@ -189,21 +189,29 @@ if [ "\$wipeit_font_ok" = "1" ]; then
 fi
 
 menuentry " [1] WipeIt Live - Copy to RAM  (Default / Unplug USB after boot) " {
-    echo "Loading WipeIt Live into RAM..."
+    echo "Preloading WipeIt Live into RAM via GRUB (~240 MB, please wait)..."
     linux ${VMLINUZ} ${BASE_APPEND} toram
-    initrd ${INITRD}
+    if [ -e /live/filesystem.squashfs ]; then
+        initrd newc:/wipeit-filesystem.squashfs:/live/filesystem.squashfs ${INITRD}
+    else
+        initrd ${INITRD}
+    fi
 }
 
 menuentry " [2] WipeIt Live - Standard Boot  (Low RAM / Keep USB plugged) " {
-    echo "Loading WipeIt Live (Standard)..."
+    echo "Loading WipeIt Live (Standard, direct from medium)..."
     linux ${VMLINUZ} ${BASE_APPEND}
     initrd ${INITRD}
 }
 
 menuentry " [3] WipeIt Live - Safe Graphics  (nomodeset + Copy to RAM) " {
-    echo "Loading WipeIt Live (Safe Graphics / RAM)..."
+    echo "Preloading WipeIt Live (Safe Graphics / RAM via GRUB, please wait)..."
     linux ${VMLINUZ} ${BASE_APPEND} toram nomodeset
-    initrd ${INITRD}
+    if [ -e /live/filesystem.squashfs ]; then
+        initrd newc:/wipeit-filesystem.squashfs:/live/filesystem.squashfs ${INITRD}
+    else
+        initrd ${INITRD}
+    fi
 }
 
 menuentry " [4] UEFI Firmware Settings " {
@@ -243,18 +251,29 @@ set menu_color_normal=light-gray/black
 set menu_color_highlight=black/light-cyan
 
 menuentry " [1] WipeIt Live - Copy to RAM  (Default) " {
+    echo "Preloading WipeIt Live into RAM via GRUB (~240 MB, please wait)..."
     linux ${VMLINUZ} ${BASE_APPEND} toram findiso=\${iso_path}
-    initrd ${INITRD}
+    if [ -e /live/filesystem.squashfs ]; then
+        initrd newc:/wipeit-filesystem.squashfs:/live/filesystem.squashfs ${INITRD}
+    else
+        initrd ${INITRD}
+    fi
 }
 
 menuentry " [2] WipeIt Live - Standard Boot " {
+    echo "Loading WipeIt Live (Standard, direct from ISO)..."
     linux ${VMLINUZ} ${BASE_APPEND} findiso=\${iso_path}
     initrd ${INITRD}
 }
 
 menuentry " [3] WipeIt Live - Safe Graphics  (nomodeset + Copy to RAM) " {
+    echo "Preloading WipeIt Live (Safe Graphics / RAM via GRUB, please wait)..."
     linux ${VMLINUZ} ${BASE_APPEND} toram nomodeset findiso=\${iso_path}
-    initrd ${INITRD}
+    if [ -e /live/filesystem.squashfs ]; then
+        initrd newc:/wipeit-filesystem.squashfs:/live/filesystem.squashfs ${INITRD}
+    else
+        initrd ${INITRD}
+    fi
 }
 EOF
 fi

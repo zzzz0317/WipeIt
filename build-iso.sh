@@ -49,6 +49,7 @@ for f in \
     "${WORK_DIR}/config/hooks/live/"*.hook.* \
     "${WORK_DIR}/config/includes.chroot/usr/local/bin/wipeit" \
     "${WORK_DIR}/config/includes.chroot/usr/local/bin/wipeit-launcher.sh" \
+    "${WORK_DIR}/config/includes.chroot/usr/lib/live/boot/9995-wipeit-grub-ram.sh" \
     "${WORK_DIR}/config/includes.chroot/root/.bash_profile"; do
     if [[ -f "${f}" ]]; then
         sed -i 's/\r$//' "${f}"
@@ -56,6 +57,7 @@ for f in \
     fi
 done
 chmod -x "${WORK_DIR}/config/includes.chroot/root/.bash_profile"
+chmod 0644 "${WORK_DIR}/config/includes.chroot/usr/lib/live/boot/9995-wipeit-grub-ram.sh"
 
 cd "${WORK_DIR}"
 
