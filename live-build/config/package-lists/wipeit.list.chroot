@@ -16,15 +16,29 @@ xz-utils
 nwipe
 nvme-cli
 hdparm
+sdparm
 smartmontools
 util-linux
-parted
-gdisk
 sg3-utils
 lsscsi
 pciutils
 usbutils
 dmidecode
+
+# Partitioning, filesystem & disk management tools
+fdisk
+parted
+gdisk
+e2fsprogs
+dosfstools
+ntfs-3g
+exfatprogs
+xfsprogs
+btrfs-progs
+dmsetup
+cryptsetup-bin
+gddrescue
+testdisk
 
 # Python interactive menu runtime
 python3
