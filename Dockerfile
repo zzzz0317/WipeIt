@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     syslinux-common \
     syslinux-efi \
     grub-common \
+    fonts-unifont \
     grub-efi-amd64-bin \
     grub-efi-amd64-signed \
     shim-signed \
