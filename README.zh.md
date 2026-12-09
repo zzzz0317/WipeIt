@@ -55,7 +55,7 @@ sudo ./build-iso.sh
 - **Linux / macOS**：`sudo dd if=dist/wipeit-live-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress conv=fsync`
 - **Windows**：使用 Rufus / BalenaEtcher / Ventoy。
 
-开机后自动登录 `tty1` 进入交互菜单；`Alt+F2` 可切换到备用 Root Shell。
+开机后 `tty1` 保留启动日志并自动登录 `root`，系统自动切换到 `tty2` 进入 WipeIt 交互菜单；按 `Alt+F1` 可切回 `tty1` 的 Root Shell（`Alt+F3`/`Alt+F4` 为备用 Root Shell）。
 
 ## 本地演示与测试
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Launch WipeIt interactive menu on tty1, using fbterm when framebuffer is present for CJK support.
+# Launch WipeIt interactive menu on tty2, using fbterm when framebuffer is present for CJK support.
 
 export LANG=zh_CN.UTF-8
 export LC_ALL=zh_CN.UTF-8

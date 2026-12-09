@@ -55,7 +55,7 @@ Output: `dist/wipeit-live-amd64.hybrid.iso` (GitHub Actions also builds and uplo
 - **Linux / macOS**: `sudo dd if=dist/wipeit-live-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress conv=fsync`
 - **Windows**: Use Rufus, BalenaEtcher, or Ventoy.
 
-After boot, `tty1` automatically logs in as `root` and opens WipeIt. Press `Alt+F2` to switch to a spare root shell.
+After boot, `tty1` automatically logs in as `root` (preserving boot logs), and the system switches to `tty2` to open WipeIt. Press `Alt+F1` to switch back to the `tty1` root shell (or `Alt+F3`/`Alt+F4` for spare root shells).
 
 ## Local Demo & Tests
 
