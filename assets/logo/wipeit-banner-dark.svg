@@ -130,7 +130,7 @@
 
   <g>
     <rect x="364" y="248" width="158" height="38" rx="19" fill="#172438" stroke="#2c3e58" stroke-width="1.5"/>
-    <circle cx="384" cy="267" r="4.5" fill="#f59e0b"/>
+    <circle cx="384" cy="267" r="4.5" fill="#22d8c8"/>
     <text x="397" y="272.5" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600" fill="#e2e8f0">NVMe Sanitize</text>
     <rect x="536" y="248" width="178" height="38" rx="19" fill="#172438" stroke="#2c3e58" stroke-width="1.5"/>
     <circle cx="556" cy="267" r="4.5" fill="#22d8c8"/>
